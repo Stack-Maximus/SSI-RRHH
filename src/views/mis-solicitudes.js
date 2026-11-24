@@ -7,11 +7,12 @@ import { state } from '../core/state.js';
 import { Data } from '../db/data.js';
 import { Toast, Confirm } from '../ui/toast.js';
 import { escapeHtml } from '../ui/utils.js';
-import { estadoBadge, decisionBadge, tipoLabel, fechaCorta, resumen, detalleHtml, descripcionIngreso, etiquetaEtapa } from '../ui/solicitud-format.js';
+import { estadoBadge, decisionBadge, tipoLabel, fechaCorta, resumen, detalleHtml, etiquetaEtapa } from '../ui/solicitud-format.js';
 import { tablaFilas, fila, wireFilas } from '../ui/filas.js';
 import { nombreCandidatoRecl } from '../ui/contratacion-format.js';
+import { movimientoLabel, nombreCentroAmable, nombreAmable } from '../../supabase/functions/_shared/nombres-amables.js';
 import { renderComprobante } from './comprobante.js';
-import { TIPOS_SOLICITUD_POR_ROL } from '../config.js';
+import { TIPOS_SOLICITUD_POR_ROL, TIPO_SOLICITUD_META } from '../config.js';
 import { aprobacionesEnTurno, esperaDesde, esperaBadge, recordar } from '../ui/aprobacion-turno.js';
 
 // Tipos que todavía tienen formulario en "Nueva solicitud" (Bono se quitó en
@@ -54,8 +55,10 @@ export async function renderMisSolicitudes(container) {
   const puedeEditar = (s) => TIPOS_CON_FORMULARIO.has(s.tipo) && s.estado === 'pendiente' && (s.aprobaciones || []).every(a => a.decision === 'pendiente');
 
   const solMap = new Map(sols.map(s => [s.id, s]));
-  const panelCandidatos = reclutPendientes.length
-    ? `<div class="recl-pendientes">${reclutPendientes.map(r => panelReclutamiento(r, solMap.get(r.solicitud_id), centrosMap)).join('')}</div>`
+  // Nov. 2026: un solo cuadro por solicitud (todos sus envíos de CV juntos).
+  const gruposRecl = agruparPorSolicitud(reclutPendientes);
+  const panelCandidatos = gruposRecl.length
+    ? `<div class="recl-pendientes">${gruposRecl.map(g => panelReclutamiento(g, solMap.get(g.solicitud_id), centrosMap)).join('')}</div>`
     : '';
 
   // Nov. 2026: en filas (ver ui/filas.js) en vez de tarjetas.
@@ -109,28 +112,91 @@ export async function renderMisSolicitudes(container) {
   wireReclutamiento(container, reclutPendientes);
 }
 
-/** Panel destacado: candidatos que RRHH envió para una solicitud de ingreso propia,
- * esperando que el solicitante elija uno o los rechace (ver migración 0018). */
-function panelReclutamiento(r, sol, centrosMap) {
-  const cands = (r.candidatos || []).map(c => `
-    <div class="cand-row" data-cand="${c.id}" data-recl="${r.id}">
+/**
+ * Procesos con candidatos pendientes, agrupados por solicitud (nov. 2026, a
+ * pedido: "agrupa los envíos de CV por solicitud"). Una solicitud de 1
+ * vacante tiene un solo proceso (los envíos nuevos se suman a él, migración
+ * 0034); si pide varias vacantes puede tener uno por vacante.
+ */
+function agruparPorSolicitud(reclutPendientes) {
+  const grupos = new Map();
+  reclutPendientes.forEach(r => {
+    if (!(r.candidatos || []).length) return;
+    if (!grupos.has(r.solicitud_id)) grupos.set(r.solicitud_id, { solicitud_id: r.solicitud_id, procesos: [] });
+    grupos.get(r.solicitud_id).procesos.push(r);
+  });
+  return [...grupos.values()].map(g => {
+    g.procesos.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+    const todos = g.procesos.flatMap(r => r.candidatos);
+    // Cada envío de RRHH se guarda con la misma hora: la más reciente es "lo nuevo"
+    const envios = [...new Set(todos.map(c => c.created_at))].sort((a, b) => new Date(a) - new Date(b));
+    g.total = todos.length;
+    g.ultimoEnvio = envios[envios.length - 1];
+    g.hayNuevos = envios.length > 1;
+    g.nuevos = g.hayNuevos ? todos.filter(c => c.created_at === g.ultimoEnvio).length : 0;
+    g.fechasAnteriores = [...new Set(envios.slice(0, -1).map(fechaCorta))];
+    g.masReciente = Math.max(...todos.map(c => new Date(c.created_at).getTime()));
+    return g;
+  }).sort((a, b) => b.masReciente - a.masReciente);
+}
+
+/** Cuadro de una solicitud con todos sus candidatos pendientes (los del último envío, marcados NUEVO). */
+function panelReclutamiento(g, sol, centrosMap) {
+  const d = sol?.detalle || {};
+  const tipo = sol?.tipo || 'ingreso';
+  const centro = centrosMap?.get(sol?.centro_origen_id);
+  const cant = Number(d.cantidad) || 1;
+  const icono = TIPO_SOLICITUD_META[tipo]?.icon || '📄';
+
+  const filaCand = (c, r) => {
+    const esNuevo = g.hayNuevos && c.created_at === g.ultimoEnvio;
+    return `
+    <div class="cand-row${esNuevo ? ' es-nuevo' : ''}" data-cand="${c.id}" data-recl="${r.id}">
       <div>
-        <b>${escapeHtml(nombreCandidatoRecl(c))}</b>
+        <b>${escapeHtml(nombreCandidatoRecl(c))}</b>${esNuevo ? '<span class="badge badge-nuevo">NUEVO</span>' : ''}
         ${c.cv_storage_path
           ? `<button class="link-btn" data-ver-cv="${c.cv_storage_path}">📄 ${escapeHtml(c.cv_nombre_archivo || 'CV')}</button>`
           : '<span class="muted">Sin CV</span>'}
+        <span class="cand-meta">Enviado el ${fechaCorta(c.created_at)}</span>
       </div>
       <div class="sol-acciones">
         <button class="btn btn-danger" data-decidir="rechazado">Rechazar</button>
         <button class="btn btn-primary" data-decidir="elegido">Elegir</button>
       </div>
-    </div>`).join('');
+    </div>`;
+  };
+  const ordenar = (lista) => [...lista].sort((a, b) => new Date(b.created_at) - new Date(a.created_at) || nombreCandidatoRecl(a).localeCompare(nombreCandidatoRecl(b)));
+
+  // Varias vacantes con su propio proceso: una lista por vacante (al elegir
+  // a alguien se cierra solo esa vacante).
+  const listas = g.procesos.length > 1
+    ? g.procesos.map((r, i) => `
+        <div class="recl-vacante">Vacante ${i + 1}</div>
+        <div class="cand-list">${ordenar(r.candidatos).map(c => filaCand(c, r)).join('')}</div>`).join('')
+    : `<div class="cand-list">${ordenar(g.procesos[0].candidatos).map(c => filaCand(c, g.procesos[0])).join('')}</div>`;
+
+  const n = (k, s, p) => `${k} ${k === 1 ? s : p}`;
+  const anteriores = g.total - g.nuevos;
+  const aviso = g.hayNuevos
+    ? `RRHH te envió <b>${n(g.total, 'candidato', 'candidatos')}</b>: <b>${n(g.nuevos, 'nuevo', 'nuevos')}</b> el ${fechaCorta(g.ultimoEnvio)}, que se ${g.nuevos === 1 ? 'suma' : 'suman'} a ${anteriores === 1 ? '1 anterior' : `los ${anteriores} anteriores`}${g.fechasAnteriores.length === 1 ? ` (del ${g.fechasAnteriores[0]})` : ''}.`
+    : `RRHH te envió <b>${n(g.total, 'candidato', 'candidatos')}</b> el ${fechaCorta(g.ultimoEnvio)}.`;
+
+  const sub = [
+    `${cant} vacante${cant === 1 ? '' : 's'}`,
+    d.fecha_ingreso ? `Ingreso desde el ${escapeHtml(fechaCorta(d.fecha_ingreso))}` : null,
+    sol?.codigo ? `Solicitud ${escapeHtml(sol.codigo)}` : null
+  ].filter(Boolean).join(' · ');
 
   return `
     <div class="card recl-pendiente-card">
-      <h3>🧑‍💼 Candidatos para tu solicitud de ingreso: ${descripcionIngreso(sol, centrosMap)}</h3>
-      <p class="hint">RRHH envió estos candidatos para la vacante. Revisa el CV de cada uno y elige uno, o recházalos si ninguno calza.</p>
-      <div class="cand-list">${cands}</div>
+      <div class="recl-grupo-head">
+        <span class="mov-chip">${icono} ${escapeHtml(movimientoLabel(tipo))}</span>
+        ${centro ? `<span class="cc-chip" title="${escapeHtml(centro.nombre || '')}">🏗️ ${escapeHtml(nombreCentroAmable(centro))}</span>` : ''}
+      </div>
+      <h3 class="recl-grupo-titulo">Candidatos para ${escapeHtml(d.cargo ? nombreAmable(d.cargo) : 'tu solicitud')}</h3>
+      <p class="recl-grupo-sub">${sub}</p>
+      <div class="recl-grupo-aviso">${aviso} Revisa el CV de cada uno y elige uno${g.procesos.length > 1 ? ' por vacante' : ''}, o recházalos si ninguno calza.</div>
+      ${listas}
     </div>`;
 }
 

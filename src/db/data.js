@@ -560,8 +560,19 @@ export const Data = {
     if (error) throw error;
   },
 
-  /** Marca la contratación como concluida: crea/actualiza el trabajador (por RUT) y lo vincula */
+  /**
+   * Marca la contratación como concluida: crea/actualiza el trabajador (por
+   * RUT), lo deja activo y lo vincula. Lo hace la función de la base
+   * marcar_contratado (migración 0033), porque la tabla trabajadores solo
+   * deja escribir al admin y RRHH recibía "violates row-level security".
+   * Si la 0033 todavía no se corre, sigue el camino antiguo (solo admin).
+   */
   async marcarContratado(contratacionId, trabajadorPatch) {
+    const rpc = await supabase.rpc('marcar_contratado', { p_contratacion_id: contratacionId });
+    if (!rpc.error) return rpc.data;
+    const falta = rpc.error.code === 'PGRST202' || /could not find the function/i.test(rpc.error.message || '');
+    if (!falta) throw rpc.error;
+
     let trabajadorId = null;
     if (trabajadorPatch?.rut) {
       const { data, error } = await supabase

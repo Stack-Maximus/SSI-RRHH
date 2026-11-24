@@ -2437,3 +2437,53 @@ Arreglo:
   login; token usado -> pantalla de pedir otro; enlace viejo vencido -> aviso; sin función -> correo de Supabase).
 - Pendiente (mismo problema): la invitación de usuarios nuevos (`invitar-usuario`) también manda un enlace de un solo
   uso que el filtro puede gastar.
+
+## 39. Pasar solicitudes a otra persona, cerrar contrataciones como RRHH, eliminar desvinculaciones (nov. 2026)
+
+- **Pasar una solicitud a otra persona** (`solicitudes.solicitante_id`): `supabase/mantencion/16_cambiar_solicitante.sql`
+  (primero muestra, después la pasa; rechaza destinos con rol aprobador/RRHH/prevencionista porque no tienen
+  "Mis solicitudes"). Migración **0032**: quien figura HOY como solicitante abre los adjuntos/CV que trae su solicitud
+  aunque estén en la carpeta de quien la creó, y editar no invalida los adjuntos que ya traía. Hechos: 0015 -> Nataly
+  Davila, 0012 (desvinculación) -> Juan Valenzuela, 0002 -> Emilio Cabello (SQL directo).
+- **"Marcar como contratado" daba `new row violates row-level security policy for table "trabajadores"` a RRHH**
+  (la tabla solo deja escribir al admin, política `trab_admin`). Migración **0033**: RPC `marcar_contratado(uuid)`
+  (solo RRHH/admin; toma RUT, nombres, cargo, obra y tipo de contrato de la contratación y su solicitud; crea o
+  actualiza por RUT y deja ACTIVO; vincula la contratación; todo en una transacción). `Data.marcarContratado` la usa y,
+  si la 0033 no está, cae al camino antiguo. RRHH sigue sin poder editar el maestro directo.
+- **Eliminar una desvinculación** (aprobada o no) y reactivar al trabajador: `supabase/mantencion/17_eliminar_desvinculacion.sql`
+  (no la usaron: en la 0012 se prefirió pasarla a Juan Valenzuela y reactivar a Jasmany Quispe con SQL directo; la
+  solicitud sigue aprobada, avisar a RRHH que no haga el finiquito).
+
+## 40. Envíos de CV agrupados por solicitud, marcados NUEVO, y nombres más claros (nov. 2026)
+
+Pedido: "si para una solicitud de ingreso me mandaron primero 3 CV y luego 2 más, que esos 2 no vengan aparte, sino
+dentro de la solicitud, con un nuevo; y que el nombre de la solicitud indique el movimiento y el centro de costo".
+Muestra validada antes de hacerlo ("Sí, aplícalo" + "Juntar y permitir sumar").
+
+- Causa: `reclutamiento_agregar_candidatos` (0018) no dejaba mandar otra tanda con candidatos pendientes, así que
+  RRHH abría un SEGUNDO proceso para la misma vacante (pasaba en 0001, 0002, 0003, 0015, 0022) y el solicitante veía
+  dos cuadros iguales.
+- Migración **0034**: (1) RRHH puede sumar CV al proceso en cualquier momento mientras no haya elegido; cada envío es
+  una tanda. (2) `reclutamiento_decidir_candidato`: se decide sobre cualquier pendiente (de cualquier envío); al
+  elegir, el resto de pendientes del proceso queda no elegido; "todos rechazados" cuando no queda ningún pendiente.
+  (3) Junta los procesos duplicados existentes: solicitudes de 1 vacante, procesos abiertos del mismo tipo de
+  trabajador -> el más antiguo; tandas renumeradas por fecha de envío; los CV no se mueven en Storage (la política
+  del solicitante busca por `cv_storage_path`, sigue funcionando). La 0003 (2 vacantes, tipos distintos) no se toca.
+- App: "Mis solicitudes" muestra UN cuadro por solicitud: chips "➕ Ingreso de personal" + "🏗️ Centro de costo 6 ·
+  Ingeniería", título "Candidatos para <cargo>", aviso "RRHH te envió 5 candidatos: 2 nuevos el 17-11-2026, que se
+  suman a los 3 anteriores (del 13-11-2026)", y los del último envío con la marca NUEVO (solo si hay más de un envío).
+  Si la solicitud tiene un proceso por vacante, se separa en "Vacante 1/2" dentro del mismo cuadro. En Contratación
+  (RRHH): "+ Agregar más candidatos" siempre disponible en el proceso abierto, cada candidato dice "Envío N · fecha",
+  y "+ Iniciar reclutamiento" solo aparece si quedan vacantes sin contratación ni proceso abierto.
+- Nombres amables: `supabase/functions/_shared/nombres-amables.js` (`movimientoLabel`, `nombreAmable`,
+  `nombreCentroAmable`): quita comillas y "Contrato/Comercial N° ...", pasa nombres EN MAYÚSCULAS a mayúscula inicial
+  (respeta siglas como SST, S.A., y palabras con números), corta en palabra completa. Lo usan la app y `notificar`.
+  `descripcionIngreso` (app y correo) ahora dice "Centro de costo 6 · Ingeniería" en vez de "Obra 6 INGENIERÍA".
+- Correo `reclutamiento_opciones`: asunto "Tienes 2 candidatos nuevos · Ingreso de personal · CC 6 Ingeniería" (o
+  "3 candidatos para revisar · ..." en el primer envío); el mensaje dice cuántos son nuevos, que se suman a los que ya
+  tenía y el total; fichas "Candidatos nuevos" y "Total por revisar". Bundle del Dashboard regenerado
+  (`supabase/dashboard/Notificar/index.ts`).
+- Probado: 0034 en Postgres local con los casos de producción (junta 0001/0002/0015/0022, deja 0003, 2 veces seguidas
+  sin cambios; RRHH suma con pendientes; elegir uno de un envío antiguo cierra todo; rechazar todos -> todos_rechazados;
+  aprobador no puede sumar); la vista real con datos simulados (escritorio y celular, sin errores de consola); correos
+  con el bundle del Dashboard (íconos completos); `vite build` OK.

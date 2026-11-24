@@ -17,6 +17,7 @@ import {
 import { renderContratacionDetalle } from './contratacion-detalle.js';
 import { resumenReclutamiento, SLA_RECLUTAMIENTO } from '../ui/reclutamiento-sla.js';
 import { slaBadge } from '../ui/sla-format.js';
+import { movimientoLabel } from '../../supabase/functions/_shared/nombres-amables.js';
 
 const CANALES = [['recomendacion', 'Recomendación'], ['reclutamiento_seleccion', 'Reclutamiento y selección']];
 const TIPOS = [['administrativo', 'Administrativo'], ['operativo', 'Operativo']];
@@ -89,11 +90,16 @@ function cardSolicitud(s, contrataciones, centrosMap, perfiles, rechazosMap, rec
   }).join('');
 
   const reclBloque = reclutamientos.map(r => reclCard(r, candMap.get(r.id) || [])).join('');
+  // Nov. 2026 (0034): los CV nuevos se suman al proceso abierto. Solo se
+  // abre otro proceso si quedan vacantes sin contratación ni proceso abierto.
+  const ocupadas = contrataciones.filter(c => c.estado !== 'anulada').length
+    + reclutamientos.filter(r => r.estado !== 'candidato_elegido').length;
+  const puedeIniciarRecl = ocupadas < cantidad;
 
   return `
     <div class="sol-card" data-sol="${s.id}">
       <div class="sol-card-top">
-        <span class="sol-tipo">➕ Ingreso</span>
+        <span class="sol-tipo">➕ ${escapeHtml(movimientoLabel('ingreso'))}</span>
       </div>
       <div class="sol-resumen">${descripcionIngreso(s, centrosMap)}</div>
       <div class="sol-detalle muted">Solicitante: ${escapeHtml(solicitante)} · ${fechaCorta(s.created_at)} · ${contrataciones.length}/${cantidad} contratación(es) iniciada(s) · N° ${escapeHtml(s.codigo || '—')}</div>
@@ -102,18 +108,19 @@ function cardSolicitud(s, contrataciones, centrosMap, perfiles, rechazosMap, rec
       <button class="btn btn-secondary" data-iniciar="${s.id}">+ Iniciar contratación</button>
       <div class="form-card" data-form="${s.id}" hidden style="margin-top:4px;"></div>
       ${reclBloque}
-      <button class="btn btn-secondary" data-iniciar-recl="${s.id}">+ Iniciar reclutamiento y selección</button>
+      ${puedeIniciarRecl
+        ? `<button class="btn btn-secondary" data-iniciar-recl="${s.id}">+ Iniciar reclutamiento y selección</button>`
+        : (reclutamientos.some(r => r.estado !== 'candidato_elegido') ? '<p class="hint">Para mandar más CV, usa «+ Agregar más candidatos» en el proceso de arriba: llegan al mismo cuadro del solicitante, marcados como nuevos.</p>' : '')}
       <div class="form-card" data-form-recl="${s.id}" hidden style="margin-top:4px;"></div>
     </div>`;
 }
 
 /** Tarjeta de un proceso de Reclutamiento y selección dentro de la tarjeta de la solicitud. */
 function reclCard(r, candidatos) {
-  // Solo se puede agregar una tanda nueva si todavía no hay ninguna (proceso
-  // recién creado) o si la última se rechazó completa -- mientras queden
-  // candidatos pendientes de decisión, el botón se oculta (ver misma
-  // revalidación server-side en reclutamiento_agregar_candidatos, migración 0018).
-  const puedeAgregar = r.estado !== 'candidato_elegido' && (candidatos.length === 0 || r.estado === 'todos_rechazados');
+  // Nov. 2026 (migración 0034): se pueden sumar CV en cualquier momento
+  // mientras el proceso no tenga un candidato elegido. Cada envío es una
+  // tanda; el solicitante ve los del último envío marcados NUEVO.
+  const puedeAgregar = r.estado !== 'candidato_elegido';
   const rows = candidatos.map(c => `
     <div class="cand-row" data-cand="${c.id}">
       <div>
@@ -121,6 +128,7 @@ function reclCard(r, candidatos) {
         ${c.cv_storage_path
           ? `<button class="link-btn" data-ver-cv="${c.cv_storage_path}">📄 ${escapeHtml(c.cv_nombre_archivo || 'CV')}</button>`
           : '<span class="muted">Sin CV</span>'}
+        <span class="cand-meta">Envío ${c.tanda} · ${fechaCorta(c.created_at)}</span>
       </div>
       <div>${decisionCandidatoBadge(c.decision)}</div>
     </div>`).join('');
@@ -146,7 +154,7 @@ function reclCard(r, candidatos) {
       ${slaHtml}
       ${rows ? `<div class="cand-list">${rows}</div>` : '<span class="muted">Todavía sin candidatos.</span>'}
       ${puedeAgregar ? `
-        <button class="link-btn" data-agregar-cand="${r.id}">${candidatos.length === 0 ? '+ Agregar candidatos' : '+ Agregar otra tanda'}</button>
+        <button class="link-btn" data-agregar-cand="${r.id}">${candidatos.length === 0 ? '+ Agregar candidatos' : '+ Agregar más candidatos'}</button>
         <div class="form-card" data-form-cand="${r.id}" hidden style="margin-top:4px;"></div>` : ''}
     </div>`;
 }

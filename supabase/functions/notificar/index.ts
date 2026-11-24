@@ -82,6 +82,7 @@ import { correoSgc, escCorreo } from '../_shared/correo-sgc.js';
 import { documentoComprobante, fechaDMY, fechaHora, esAprobacionAutomatica } from '../_shared/sgc-documentos.js';
 import { ICONOS_CORREO_PNG_B64 } from '../_shared/iconos-correo.ts';
 import { diasHabilesEntre } from '../_shared/dias-habiles.js';
+import { movimientoLabel, nombreCentroAmable, nombreAmable } from '../_shared/nombres-amables.js';
 
 // Horas mínimas entre dos recordatorios iguales al mismo aprobador (debe
 // coincidir con RECORDATORIO_ENFRIAMIENTO_HORAS en src/config.js).
@@ -277,9 +278,29 @@ Deno.serve(async (req) => {
         .from('solicitudes').select('id, codigo, folio, solicitante_id, tipo, detalle, centro_origen_id').eq('id', recl.solicitud_id).single();
       if (!sol) return json({ error: 'La solicitud de este proceso ya no existe.' }, 404);
       const desc = await descripcionIngreso(admin, sol);
-      const { count: pendientes } = await admin
-        .from('reclutamiento_candidatos').select('id', { count: 'exact', head: true })
-        .eq('reclutamiento_id', reclutamiento_id).eq('decision', 'pendiente');
+      // Nov. 2026 (0034): los envíos se suman al mismo cuadro. "Nuevos" = los
+      // pendientes del último envío de este proceso; "total" = todos los
+      // pendientes de la solicitud (de cualquier proceso que siga esperando).
+      const { data: candsProc } = await admin
+        .from('reclutamiento_candidatos').select('tanda, decision')
+        .eq('reclutamiento_id', reclutamiento_id);
+      const ultimaTanda = Math.max(0, ...(candsProc ?? []).map((c: any) => c.tanda ?? 0));
+      const nuevosUlt = (candsProc ?? []).filter((c: any) => c.tanda === ultimaTanda && c.decision === 'pendiente').length;
+      const { data: procAbiertos } = await admin
+        .from('reclutamientos').select('id').eq('solicitud_id', sol.id).eq('estado', 'esperando_seleccion');
+      const idsAbiertos = [...new Set([reclutamiento_id, ...(procAbiertos ?? []).map((r: any) => r.id)])];
+      const { count: totalPend } = idsAbiertos.length
+        ? await admin.from('reclutamiento_candidatos').select('id', { count: 'exact', head: true })
+          .in('reclutamiento_id', idsAbiertos).eq('decision', 'pendiente')
+        : { count: 0 };
+      // si no se pudo saber cuál fue el último envío, se habla del total (como antes)
+      const nuevos = nuevosUlt || (totalPend ?? 0);
+      const total = Math.max(totalPend ?? 0, nuevos);
+      const { data: centro } = sol.centro_origen_id
+        ? await admin.from('centros_costo').select('codigo, nombre').eq('id', sol.centro_origen_id).maybeSingle()
+        : { data: null };
+      const mov = movimientoLabel(sol.tipo);
+      const ccCorto = nombreCentroAmable(centro, { corto: true, max: 40 });
       const { data: s } = await admin
         .from('perfiles').select('nombre, email, activo').eq('id', sol.solicitante_id).single();
       if (!s?.email || s.activo === false) {
@@ -288,9 +309,16 @@ Deno.serve(async (req) => {
       const d = await datosSolicitud(admin, sol.id);
       if (!d) return json({ error: 'La solicitud de este proceso ya no existe.' }, 404);
       const token = await graphToken();
-      await graphSend(token, s.email,
-        `Candidatos para tu solicitud de ingreso: ${desc}`,
-        correoReclutamientoOpciones(s.nombre ?? '', d, pendientes ?? 0, appUrl, desc));
+      const asunto = (total > nuevos
+        ? `Tienes ${nuevos} candidato${nuevos === 1 ? '' : 's'} nuevo${nuevos === 1 ? '' : 's'}`
+        : `${nuevos} candidato${nuevos === 1 ? '' : 's'} para revisar`)
+        + ` · ${mov}` + (ccCorto ? ` · ${ccCorto}` : '');
+      await graphSend(token, s.email, asunto,
+        correoReclutamientoOpciones(s.nombre ?? '', d, { nuevos, total }, appUrl, desc, {
+          movimiento: mov,
+          centro: nombreCentroAmable(centro),
+          cargo: d.sol.detalle?.cargo ? nombreAmable(d.sol.detalle.cargo) : '',
+        }));
       return json({ ok: true, enviados: 1 });
     }
 
@@ -814,14 +842,34 @@ function seccionReclutamiento(desc: string, extra: any[]): Seccion {
   ] };
 }
 
-/** Al solicitante: RRHH mandó una tanda de candidatos para que elija o rechace. */
-function correoReclutamientoOpciones(nombre: string, d: DatosSol, cantidad: number, appUrl: string, desc = ''): Correo {
+/**
+ * Al solicitante: RRHH mandó candidatos para que elija o rechace. Nov. 2026:
+ * dice el movimiento y el centro de costo, y si los nuevos se suman a otros
+ * que ya tenía por revisar (los ve todos en el mismo cuadro de la app).
+ */
+function correoReclutamientoOpciones(
+  nombre: string, d: DatosSol, cant: { nuevos: number; total: number }, appUrl: string, desc = '',
+  txt: { movimiento?: string; centro?: string; cargo?: string } = {},
+): Correo {
+  const { nuevos, total } = cant;
+  const anteriores = Math.max(0, total - nuevos);
+  const pl = (k: number, s: string, p: string) => `${k} ${k === 1 ? s : p}`;
+  const queSolicitud = `tu solicitud de <b>${escHtml(txt.movimiento || 'Ingreso de personal')}</b>`
+    + (txt.centro ? ` al <b>${escHtml(txt.centro)}</b>` : '')
+    + (txt.cargo ? ` (${escHtml(txt.cargo)})` : '');
+  const mensaje = anteriores > 0
+    ? `RRHH envió <b>${pl(nuevos, 'candidato nuevo', 'candidatos nuevos')}</b> para ${queSolicitud}. Se ${nuevos === 1 ? 'suma' : 'suman'} a ${anteriores === 1 ? 'el' : 'los'} ${anteriores} que ya tenías por revisar: en total tienes <b>${pl(total, 'candidato', 'candidatos')}</b>, todos en el mismo cuadro. Revísalos y elige uno, o recházalos si ninguno calza.`
+    : `RRHH envió <b>${pl(nuevos, 'candidato', 'candidatos')}</b> para ${queSolicitud}. Revísalos y elige uno, o recházalos si ninguno calza.`;
+  const fichas = anteriores > 0
+    ? [{ etiqueta: 'Candidatos nuevos', valor: String(nuevos), icono: 'users' },
+       { etiqueta: 'Total por revisar', valor: String(total), icono: 'list-checks' }]
+    : [{ etiqueta: 'Candidatos por revisar', valor: String(total), icono: 'users' }];
   return correoSolicitud(d, {
     titulo: 'Reclutamiento y selección',
     saludo: saludo(nombre),
-    mensaje: p0(`RRHH envió <b>${cantidad} candidato${cantidad === 1 ? '' : 's'}</b> para tu solicitud de ingreso${desc ? ` <b>${escHtml(desc)}</b>` : ''}. Revísalos y elige uno, o recházalos si ninguno calza.`),
+    mensaje: p0(mensaje),
     boton: enlace(appUrl, 'Ver candidatos', 'mis-solicitudes'),
-    antes: [seccionReclutamiento(desc, [{ etiqueta: 'Candidatos por revisar', valor: String(cantidad), icono: 'users' }])],
+    antes: [seccionReclutamiento(desc, fichas)],
     incluir: [],
   });
 }
@@ -878,10 +926,7 @@ async function descripcionIngreso(admin: any, sol: any): Promise<string> {
   let obra = '';
   if (sol?.centro_origen_id) {
     const { data: c } = await admin.from('centros_costo').select('codigo, nombre').eq('id', sol.centro_origen_id).maybeSingle();
-    if (c) {
-      const n = String(c.nombre ?? '');
-      obra = `Obra ${c.codigo ?? ''}${n ? ' ' + (n.length > 60 ? n.slice(0, 59) + '…' : n) : ''}`.trim();
-    }
+    if (c) obra = nombreCentroAmable(c, { max: 60 });   // "Centro de costo 6 · Ingeniería" (nov. 2026)
   }
   const f = typeof d.fecha_ingreso === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.fecha_ingreso)
     ? d.fecha_ingreso.split('-').reverse().join('-') : '';

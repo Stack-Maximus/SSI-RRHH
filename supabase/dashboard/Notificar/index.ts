@@ -1380,6 +1380,56 @@ function diasHabilesEntre(desde, hasta) {
   return n;
 }
 
+// _shared/nombres-amables.js
+var MOVIMIENTOS = {
+  ingreso: "Ingreso de personal",
+  traslado: "Traslado de personal",
+  desvinculacion: "Desvinculaci\xF3n",
+  aumento_sueldo: "Aumento de sueldo",
+  cambio_cargo: "Cambio de cargo",
+  cambio_turno: "Cambio de turno",
+  renovacion: "Renovaci\xF3n de contrato",
+  bono: "Bono"
+};
+function movimientoLabel(tipo) {
+  return MOVIMIENTOS[tipo] || (tipo ? String(tipo).replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()) : "Solicitud");
+}
+var SIGLAS = /* @__PURE__ */ new Set(["SPA", "SA", "LTDA", "SST", "RRHH", "CC", "II", "III", "IV", "VI", "VII", "VIII", "IX", "XI", "XII", "RM", "MOP", "CMPC", "SAG", "SII", "TI"]);
+var MINUSCULAS = /* @__PURE__ */ new Set(["y", "e", "o", "u", "de", "del", "a", "al", "en", "para", "por", "con", "sin"]);
+function nombreAmable(texto) {
+  let t = String(texto ?? "").replace(/[“”"«»]/g, "").replace(/\s+(del\s+)?(contrato|comercial)\b.*$/i, "").replace(/\s+/g, " ").trim().replace(/[\s,;:–-]+$/, "");
+  if (!t) return "";
+  const letras = t.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g, "");
+  const esMayuscula = letras.length > 3 && letras === letras.toUpperCase();
+  if (!esMayuscula) return sinPuntoFinal(t);
+  let primera = true;
+  return sinPuntoFinal(t.split(" ").map((w) => {
+    let out;
+    if (/\d/.test(w)) out = w;
+    else if (SIGLAS.has(w.replace(/[.,;:()]/g, ""))) out = w;
+    else {
+      const l = w.toLowerCase();
+      out = !primera && MINUSCULAS.has(l) ? l : l.replace(/(^|[-/(])([a-záéíóúüñ])/g, (m, p, c) => p + c.toUpperCase());
+    }
+    primera = false;
+    return out;
+  }).join(" "));
+}
+var sinPuntoFinal = (t) => t.replace(/([a-záéíóúüñ])\.$/, "$1");
+function nombreCentroAmable(centro, { corto = false, max = 0 } = {}) {
+  if (!centro) return "";
+  let nombre = nombreAmable(centro.nombre);
+  if (max && nombre.length > max) {
+    let corte = nombre.slice(0, max - 1);
+    const esp = corte.lastIndexOf(" ");
+    if (esp > max * 0.6) corte = corte.slice(0, esp);
+    nombre = corte.replace(/[\s,;:–-]+$/, "").replace(/\s+(y|e|o|u|de|del|a|al|en|para|por|con|sin|Dr\.)$/i, "") + "\u2026";
+  }
+  const cod = centro.codigo != null && String(centro.codigo).trim() !== "" ? String(centro.codigo).trim() : "";
+  if (corto) return ["CC", cod, nombre].filter(Boolean).join(" ");
+  return cod ? `Centro de costo ${cod}${nombre ? " \xB7 " + nombre : ""}` : nombre || "";
+}
+
 // notificar/index.ts
 var RECORDATORIO_ENFRIAMIENTO_HORAS = 4;
 var ESPERA_DIAS_ATRASADA = 1;
@@ -1530,7 +1580,17 @@ Deno.serve(async (req) => {
       const { data: sol2 } = await admin.from("solicitudes").select("id, codigo, folio, solicitante_id, tipo, detalle, centro_origen_id").eq("id", recl.solicitud_id).single();
       if (!sol2) return json({ error: "La solicitud de este proceso ya no existe." }, 404);
       const desc = await descripcionIngreso(admin, sol2);
-      const { count: pendientes } = await admin.from("reclutamiento_candidatos").select("id", { count: "exact", head: true }).eq("reclutamiento_id", reclutamiento_id).eq("decision", "pendiente");
+      const { data: candsProc } = await admin.from("reclutamiento_candidatos").select("tanda, decision").eq("reclutamiento_id", reclutamiento_id);
+      const ultimaTanda = Math.max(0, ...(candsProc ?? []).map((c) => c.tanda ?? 0));
+      const nuevosUlt = (candsProc ?? []).filter((c) => c.tanda === ultimaTanda && c.decision === "pendiente").length;
+      const { data: procAbiertos } = await admin.from("reclutamientos").select("id").eq("solicitud_id", sol2.id).eq("estado", "esperando_seleccion");
+      const idsAbiertos = [.../* @__PURE__ */ new Set([reclutamiento_id, ...(procAbiertos ?? []).map((r) => r.id)])];
+      const { count: totalPend } = idsAbiertos.length ? await admin.from("reclutamiento_candidatos").select("id", { count: "exact", head: true }).in("reclutamiento_id", idsAbiertos).eq("decision", "pendiente") : { count: 0 };
+      const nuevos = nuevosUlt || (totalPend ?? 0);
+      const total = Math.max(totalPend ?? 0, nuevos);
+      const { data: centro } = sol2.centro_origen_id ? await admin.from("centros_costo").select("codigo, nombre").eq("id", sol2.centro_origen_id).maybeSingle() : { data: null };
+      const mov = movimientoLabel(sol2.tipo);
+      const ccCorto = nombreCentroAmable(centro, { corto: true, max: 40 });
       const { data: s } = await admin.from("perfiles").select("nombre, email, activo").eq("id", sol2.solicitante_id).single();
       if (!s?.email || s.activo === false) {
         return json({ ok: true, skipped: true, reason: "solicitante sin correo o inactivo" });
@@ -1538,11 +1598,16 @@ Deno.serve(async (req) => {
       const d = await datosSolicitud(admin, sol2.id);
       if (!d) return json({ error: "La solicitud de este proceso ya no existe." }, 404);
       const token = await graphToken();
+      const asunto = (total > nuevos ? `Tienes ${nuevos} candidato${nuevos === 1 ? "" : "s"} nuevo${nuevos === 1 ? "" : "s"}` : `${nuevos} candidato${nuevos === 1 ? "" : "s"} para revisar`) + ` \xB7 ${mov}` + (ccCorto ? ` \xB7 ${ccCorto}` : "");
       await graphSend(
         token,
         s.email,
-        `Candidatos para tu solicitud de ingreso: ${desc}`,
-        correoReclutamientoOpciones(s.nombre ?? "", d, pendientes ?? 0, appUrl, desc)
+        asunto,
+        correoReclutamientoOpciones(s.nombre ?? "", d, { nuevos, total }, appUrl, desc, {
+          movimiento: mov,
+          centro: nombreCentroAmable(centro),
+          cargo: d.sol.detalle?.cargo ? nombreAmable(d.sol.detalle.cargo) : ""
+        })
       );
       return json({ ok: true, enviados: 1 });
     }
@@ -1946,13 +2011,22 @@ function seccionReclutamiento(desc, extra) {
     { etiqueta: "Vacante", valor: desc || "\u2014", icono: "clipboard-list", ancho: "completo" }
   ] };
 }
-function correoReclutamientoOpciones(nombre, d, cantidad, appUrl, desc = "") {
+function correoReclutamientoOpciones(nombre, d, cant, appUrl, desc = "", txt = {}) {
+  const { nuevos, total } = cant;
+  const anteriores = Math.max(0, total - nuevos);
+  const pl = (k, s, p) => `${k} ${k === 1 ? s : p}`;
+  const queSolicitud = `tu solicitud de <b>${escHtml(txt.movimiento || "Ingreso de personal")}</b>` + (txt.centro ? ` al <b>${escHtml(txt.centro)}</b>` : "") + (txt.cargo ? ` (${escHtml(txt.cargo)})` : "");
+  const mensaje = anteriores > 0 ? `RRHH envi\xF3 <b>${pl(nuevos, "candidato nuevo", "candidatos nuevos")}</b> para ${queSolicitud}. Se ${nuevos === 1 ? "suma" : "suman"} a ${anteriores === 1 ? "el" : "los"} ${anteriores} que ya ten\xEDas por revisar: en total tienes <b>${pl(total, "candidato", "candidatos")}</b>, todos en el mismo cuadro. Rev\xEDsalos y elige uno, o rech\xE1zalos si ninguno calza.` : `RRHH envi\xF3 <b>${pl(nuevos, "candidato", "candidatos")}</b> para ${queSolicitud}. Rev\xEDsalos y elige uno, o rech\xE1zalos si ninguno calza.`;
+  const fichas = anteriores > 0 ? [
+    { etiqueta: "Candidatos nuevos", valor: String(nuevos), icono: "users" },
+    { etiqueta: "Total por revisar", valor: String(total), icono: "list-checks" }
+  ] : [{ etiqueta: "Candidatos por revisar", valor: String(total), icono: "users" }];
   return correoSolicitud(d, {
     titulo: "Reclutamiento y selecci\xF3n",
     saludo: saludo(nombre),
-    mensaje: p0(`RRHH envi\xF3 <b>${cantidad} candidato${cantidad === 1 ? "" : "s"}</b> para tu solicitud de ingreso${desc ? ` <b>${escHtml(desc)}</b>` : ""}. Rev\xEDsalos y elige uno, o rech\xE1zalos si ninguno calza.`),
+    mensaje: p0(mensaje),
     boton: enlace(appUrl, "Ver candidatos", "mis-solicitudes"),
-    antes: [seccionReclutamiento(desc, [{ etiqueta: "Candidatos por revisar", valor: String(cantidad), icono: "users" }])],
+    antes: [seccionReclutamiento(desc, fichas)],
     incluir: []
   });
 }
@@ -1989,10 +2063,7 @@ async function descripcionIngreso(admin, sol) {
   let obra = "";
   if (sol?.centro_origen_id) {
     const { data: c } = await admin.from("centros_costo").select("codigo, nombre").eq("id", sol.centro_origen_id).maybeSingle();
-    if (c) {
-      const n = String(c.nombre ?? "");
-      obra = `Obra ${c.codigo ?? ""}${n ? " " + (n.length > 60 ? n.slice(0, 59) + "\u2026" : n) : ""}`.trim();
-    }
+    if (c) obra = nombreCentroAmable(c, { max: 60 });
   }
   const f = typeof d.fecha_ingreso === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d.fecha_ingreso) ? d.fecha_ingreso.split("-").reverse().join("-") : "";
   return [d.cargo || "Cargo sin indicar", `${cant} vacante${cant === 1 ? "" : "s"}`, obra, f ? `ingreso desde el ${f}` : ""].filter(Boolean).join(" \xB7 ");

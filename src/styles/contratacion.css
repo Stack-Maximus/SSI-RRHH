@@ -33,6 +33,21 @@
 /* Panel destacado en "Mis solicitudes" -- candidatos esperando decisión del solicitante */
 .recl-pendiente-card { border-left: 3px solid var(--accent); }
 
+/* Nov. 2026: un cuadro por solicitud con todos sus envíos de CV (los del último, NUEVO) */
+.recl-grupo-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; }
+.mov-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px;
+            background: var(--accent-100); color: var(--accent-700); font-weight: 700; font-size: 12.5px; }
+.cc-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px;
+           background: #f1f4f9; color: var(--text); font-weight: 600; font-size: 12.5px; max-width: 100%; }
+.card h3.recl-grupo-titulo { margin: 6px 0 2px; font-size: 19px; }
+.recl-grupo-sub { color: var(--text-m); font-size: 12.5px; margin: 0 0 10px; }
+.recl-grupo-aviso { background: #f0f9ff; border: 1px solid #cfeafb; color: #0b4a6f; border-radius: var(--r-sm);
+                    padding: 9px 12px; font-size: 13px; margin: 0 0 12px; }
+.recl-vacante { font-weight: 700; font-size: 12.5px; color: var(--text-m); margin: 10px 0 6px; text-transform: uppercase; letter-spacing: .04em; }
+.cand-row .cand-meta { display: block; color: var(--text-m); font-size: 11.5px; margin-top: 2px; }
+.cand-row.es-nuevo { border-color: #9fd8f3; background: #f5fbff; }
+.badge.badge-nuevo { background: var(--accent); color: #fff; padding: 2px 8px; font-size: 10.5px; margin-left: 6px; vertical-align: 1px; }
+
 /* Mini-formulario de candidatos (filas repetibles: nombre + CV) */
 .cand-form-list { display: grid; gap: 10px; margin-bottom: 6px; }
 .cand-form-row { position: relative; border: 1px solid var(--border); border-radius: var(--r-sm); padding: 14px 34px 2px 14px; }

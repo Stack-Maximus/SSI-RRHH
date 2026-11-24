@@ -13,6 +13,7 @@ import { escapeHtml } from './utils.js';
 import { state } from '../core/state.js';
 import { TIPO_SOLICITUD_META, TIPO_RENOVACION_LABELS } from '../config.js';
 import { esAprobacionAutomatica } from '../../supabase/functions/_shared/sgc-documentos.js';
+import { nombreCentroAmable } from '../../supabase/functions/_shared/nombres-amables.js';
 
 export { esAprobacionAutomatica };
 /** Etiqueta de una etapa de aprobación en las filas ("Aprobador 2" o "Aprobación automática"). */
@@ -104,8 +105,7 @@ export function descripcionIngreso(sol, centrosMap) {
   const d = sol.detalle || {};
   const cant = Number(d.cantidad) || 1;
   const c = centrosMap?.get(sol.centro_origen_id);
-  const nombreObra = c?.nombre ? String(c.nombre) : '';
-  const obra = c ? `Obra ${c.codigo ?? ''}${nombreObra ? ' ' + (nombreObra.length > 60 ? nombreObra.slice(0, 59) + '…' : nombreObra) : ''}`.trim() : '';
+  const obra = c ? nombreCentroAmable(c, { max: 60 }) : '';   // "Centro de costo 6 · Ingeniería" (nov. 2026)
   return [
     escapeHtml(d.cargo || 'Cargo sin indicar'),
     `${cant} vacante${cant === 1 ? '' : 's'}`,

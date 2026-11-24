@@ -101,8 +101,6 @@ insert into _esp (migracion, tipo, objeto, extra) values
   ('0016', 'tabla', 'homologacion_rechazos', ''),
   ('0017', 'función', 'editar_solicitud', 'c19fa321b2346e695be0bca6712e1c2e|p_solicitud_id,p_motivo,p_detalle'),
   ('0018', 'bucket', 'reclutamiento-cv', ''),
-  ('0018', 'función', 'reclutamiento_agregar_candidatos', '2a593bf659851b35fcae8eb01dd07108|p_reclutamiento_id,p_candidatos'),
-  ('0018', 'función', 'reclutamiento_decidir_candidato', '9cae7e751345b8fb699da6074c9b6ad9|p_candidato_id,p_decision'),
   ('0018', 'política', 'public.reclutamiento_candidatos.reclutamiento_candidatos_rrhh_admin', ''),
   ('0018', 'política', 'public.reclutamiento_candidatos.reclutamiento_candidatos_solicitante_select', ''),
   ('0018', 'política', 'public.reclutamientos.reclutamientos_rrhh_admin', ''),
@@ -115,7 +113,6 @@ insert into _esp (migracion, tipo, objeto, extra) values
   ('0021', 'valor enum', 'tipo_solicitud.cambio_turno', ''),
   ('0022', 'bucket', 'solicitud-adjuntos', ''),
   ('0022', 'función', 'asignar_folio_solicitud', '0af86665701da7af9bd6291315608747|'),
-  ('0022', 'función', 'puede_ver_adjunto_solicitud', 'c15cf43efa688cc3888dbfb98a862ce7|p_path'),
   ('0022', 'política', 'public.aprobaciones.aprobaciones_cambio_solicitante_select', ''),
   ('0022', 'política', 'public.recordatorios_aprobacion.recordatorios_aprobacion_select', ''),
   ('0022', 'política', 'public.solicitudes.solicitudes_cambio_solicitante_select', ''),
@@ -126,8 +123,6 @@ insert into _esp (migracion, tipo, objeto, extra) values
   ('0023', 'política', 'storage.objects.storage_solicitud_adjuntos_insert', ''),
   ('0023', 'restricción', 'perfiles.perfiles_rol_sin_supervisor', ''),
   ('0025', 'función', 'crear_solicitud_cambio', '50656af49a775628a20700af4b08a7d5|p_tipo,p_trabajador_id,p_detalle'),
-  ('0026', 'función', 'validar_adjunto_solicitud', '1cdd7c6d8c41fd976c824dee7a564bf1|'),
-  ('0026', 'trigger', 'public.solicitudes.trg_validar_adjunto_solicitud', ''),
   ('0027', 'función', 'alertas_vencimiento_secreto_ok', '0842def75d88e0156b7ac202c0a3989e|p_secreto'),
   ('0027', 'función', 'disparar_alertas_vencimiento', 'd1bf1043c969c6728bf50e386573634e|p_opciones'),
   ('0027', 'política', 'public.avisos_vencimiento_contrato.avisos_vencimiento_select', ''),
@@ -146,7 +141,13 @@ insert into _esp (migracion, tipo, objeto, extra) values
   ('0029', 'trigger', 'public.documentos_contratacion.trg_actualizar_estado_contratacion', ''),
   ('0030', 'función', 'recalcular_contrataciones_por_checklist', '3a6c4d1dfd7e69cc7f08f06f5bc82477|'),
   ('0030', 'trigger', 'public.documentos_checklist.trg_recalcular_contrataciones_por_checklist', ''),
-  ('0031', 'tabla', 'recuperaciones_clave', '');
+  ('0031', 'tabla', 'recuperaciones_clave', ''),
+  ('0032', 'función', 'puede_ver_adjunto_solicitud', 'b4fecec2f58064322f9fd424fcf0119b|p_path'),
+  ('0032', 'función', 'validar_adjunto_solicitud', 'cc854eb887a7c78fd17ca978bd77fcd5|'),
+  ('0032', 'trigger', 'public.solicitudes.trg_validar_adjunto_solicitud', ''),
+  ('0033', 'función', 'marcar_contratado', '9de409511b93f7facdfb4d785a438bdf|p_contratacion_id'),
+  ('0034', 'función', 'reclutamiento_agregar_candidatos', '196b60b201868619a02e93315d3ac69d|p_reclutamiento_id,p_candidatos'),
+  ('0034', 'función', 'reclutamiento_decidir_candidato', '5ada4293bac525ae22436311f7fcc912|p_candidato_id,p_decision');
 
 create temp table if not exists _migs (migracion text);
 truncate _migs;
@@ -181,7 +182,10 @@ insert into _migs values
   ('0028'),
   ('0029'),
   ('0030'),
-  ('0031');
+  ('0031'),
+  ('0032'),
+  ('0033'),
+  ('0034');
 
 create temp table if not exists _rev (migracion text, tipo text, objeto text, estado text);
 truncate _rev;

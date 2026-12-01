@@ -2487,3 +2487,18 @@ Muestra validada antes de hacerlo ("Sí, aplícalo" + "Juntar y permitir sumar")
   sin cambios; RRHH suma con pendientes; elegir uno de un envío antiguo cierra todo; rechazar todos -> todos_rechazados;
   aprobador no puede sumar); la vista real con datos simulados (escritorio y celular, sin errores de consola); correos
   con el bundle del Dashboard (íconos completos); `vite build` OK.
+
+## 41. Exportable del SLA de Contratación (nov. 2026)
+
+- Botón "📥 Exportar Excel" arriba en SLA Contratación (`src/views/dashboard-rrhh.js`, `exportarExcel`). Usa los datos
+  ya cargados en pantalla (solo consulta aparte los nombres de trabajadores) y el diseño del SGC (`ui/xlsx-sgc.js`,
+  cargado con import dinámico para no pesar al abrir la vista). Código del documento `RRH-FOR-SLA-001` (PROVISORIO,
+  `SLA_CONTRATACION_CODIGO` en `config.js`). Muestra validada antes de dejarlo.
+- Hoja **Contrataciones** (para cotejar): una fila por contratación (también las ANULADAS, con SLA "No aplica"), por
+  vacante sin iniciar y por vacante con reclutamiento abierto ("Ver hoja Reclutamiento"). Columnas: folio, N° de
+  solicitud, solicitante, código CC, centro de costo (nombre amable), cargo, vacantes, ingreso solicitado, aprobada el,
+  candidato, RUT, canal, tipo de trabajador, estado de la contratación, inicio del plazo de RRHH, contrato subido, días
+  hábiles (número), SLA (Cumplió / Fuera de plazo / Atrasado / Vence hoy / En curso), responsable RRHH, homologación
+  SST (autorizada + fecha / pendiente), contratado el.
+- Hoja **Detalle SLA**: la tabla "Detalle por solicitud" (todos los tipos), con el nombre del trabajador en traslados
+  y demás tipos. Hoja **Reclutamiento**: una fila por tanda.

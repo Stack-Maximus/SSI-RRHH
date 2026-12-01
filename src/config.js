@@ -247,6 +247,11 @@ export const DOCUMENTO_CODIGOS = {
 // Maestro de solicitudes (exportable a Excel): código del formulario, sin folio propio.
 export const MAESTRO_SOLICITUDES_CODIGO = 'RRH-FOR-SOL-001';
 
+// Excel del dashboard "SLA Contratación" (nov. 2026). OJO: código PROVISORIO
+// (misma familia que los demás formularios de RRHH): confírmalo o reemplázalo
+// por el código real del Sistema de Gestión de Metalium.
+export const SLA_CONTRATACION_CODIGO = 'RRH-FOR-SLA-001';
+
 // Excel de la dotación (vista Trabajadores), con el diseño del SGC.
 // OJO: códigos PROVISORIOS (familia "DOT" = dotación, nueva) -- confírmalos o
 // reemplázalos por los códigos reales del Sistema de Gestión de Metalium.

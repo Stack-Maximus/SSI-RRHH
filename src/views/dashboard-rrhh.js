@@ -35,7 +35,7 @@ import { progresoDocumentosTraslado } from '../ui/traslado-format.js';
 import { TIPOS_SOLICITUD_SIN_DOCUMENTO, DIAS_HABILES_PROCESO_RRHH } from '../config.js';
 import { ciclosReclutamiento, resumenReclutamiento, SLA_RECLUTAMIENTO } from '../ui/reclutamiento-sla.js';
 import { canalLabel, tipoTrabajadorLabel } from '../ui/contratacion-format.js';
-import { ESTADO_CONTRATACION_LABELS, SLA_CONTRATACION_CODIGO, TIPO_SOLICITUD_META } from '../config.js';
+import { ESTADO_CONTRATACION_LABELS, TIPO_SOLICITUD_META } from '../config.js';
 import { nombreAmable } from '../../supabase/functions/_shared/nombres-amables.js';
 
 // Mismo valor que el aviso "hasta 3 días hábiles" de Traslado / Cambio de cargo.
@@ -298,7 +298,7 @@ export async function renderDashboardRRHH(container) {
 // =====================================================================
 // Exportable (nov. 2026, a pedido: "un exportable en donde poder traer las
 // solicitudes de contrataciones para poder después cotejar"). Excel con el
-// diseño del SGC (ui/xlsx-sgc.js), 3 hojas:
+// mismo diseño (ui/xlsx-sgc.js), como documento de Control Interno; 3 hojas:
 //   1. Contrataciones: una fila por contratación (también las anuladas, para
 //      cotejar) y por vacante sin iniciar, con RUT, canal, estado, fechas y SLA.
 //   2. Detalle SLA: lo mismo que la tabla "Detalle por solicitud" (todos los tipos).
@@ -313,18 +313,18 @@ const textoSla = (dias, finalizado, meta) => {
   return dias === meta ? 'Vence hoy' : 'En curso';
 };
 
+// Dic. 2026, a pedido: es un registro de CONTROL INTERNO, no del Sistema de
+// Gestión de Calidad -- sin código ni revisión, y el encabezado dice
+// "Control Interno" (sin la sigla SGC).
 function docSla(nombre, fichasExtra, tituloTabla) {
   const fecha = FECHA_CHILE.format(new Date()).split('-').reverse().join('/');
-  const codigo = SLA_CONTRATACION_CODIGO;
   return {
-    encabezado: { titulo: nombre, codigo, fecha, revision: '00' },
-    pie: { codigo, nombre },
+    encabezado: { titulo: nombre, fecha, sistema: 'CONTROL INTERNO', sigla: '', sinCodificacion: true },
+    pie: { codigo: '', nombre },
     secciones: [
       { titulo: 'Identificación del registro', fichas: [
         { etiqueta: 'Registro', valor: nombre, icono: 'file-text' },
         { etiqueta: 'Fecha del documento', valor: fecha, icono: 'calendar-days' },
-        { etiqueta: 'Código', valor: codigo, icono: 'barcode' },
-        { etiqueta: 'Revisión', valor: '00', icono: 'settings' },
         ...fichasExtra
       ] },
       { titulo: tituloTabla, tabla: true }

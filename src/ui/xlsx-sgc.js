@@ -18,7 +18,8 @@
  *   await hojaSgc(wb, { nombreHoja, doc, columnas, filas });
  *   await descargarLibroSgc(wb, 'archivo.xlsx');
  *
- * doc = { encabezado:{titulo,codigo,fecha,revision}, pie:{codigo,nombre},
+ * doc = { encabezado:{titulo,codigo,fecha,revision, sistema?, sigla?, sinCodificacion?},
+ *         pie:{codigo,nombre} (codigo vacío = pie sin código),
  *         secciones:[ {titulo, fichas:[...]} ..., {titulo, tabla:true} ] }
  * columnas = [{ titulo, icono, px, alinear:'centro'|'izq', estilo:
  *   'numero'|'fuerte'|'normal'|'pildora', numFmt }]
@@ -303,7 +304,7 @@ export async function hojaSgc(wb, { nombreHoja, doc, columnas, filas, filasVacia
     printTitlesRow: `${filaTitulos}:${filaTitulos}`,
   };
   sheet.headerFooter = {
-    oddFooter: `&L&"${FUENTE_CELDAS},Bold"&8&K00417DMETALIUM&"${FUENTE_CELDAS},Regular"&K9AB0C8 | &K557AA2${escFooter(doc.pie.codigo)}&K9AB0C8 | &K557AA2${escFooter(doc.pie.nombre)}` +
+    oddFooter: `&L&"${FUENTE_CELDAS},Bold"&8&K00417DMETALIUM&"${FUENTE_CELDAS},Regular"${doc.pie.codigo ? `&K9AB0C8 | &K557AA2${escFooter(doc.pie.codigo)}` : ''}&K9AB0C8 | &K557AA2${escFooter(doc.pie.nombre)}` +
       `&R&"${FUENTE_CELDAS},Regular"&8&K557AA2Página &P de &N`,
   };
 

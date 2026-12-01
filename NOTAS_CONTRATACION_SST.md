@@ -2492,8 +2492,13 @@ Muestra validada antes de hacerlo ("Sí, aplícalo" + "Juntar y permitir sumar")
 
 - Botón "📥 Exportar Excel" arriba en SLA Contratación (`src/views/dashboard-rrhh.js`, `exportarExcel`). Usa los datos
   ya cargados en pantalla (solo consulta aparte los nombres de trabajadores) y el diseño del SGC (`ui/xlsx-sgc.js`,
-  cargado con import dinámico para no pesar al abrir la vista). Código del documento `RRH-FOR-SLA-001` (PROVISORIO,
-  `SLA_CONTRATACION_CODIGO` en `config.js`). Muestra validada antes de dejarlo.
+  cargado con import dinámico para no pesar al abrir la vista). Muestra validada antes de dejarlo.
+- **Es un documento de CONTROL INTERNO, no del SGC** (dic. 2026, a pedido: "que no tenga codificación ni diga Sistema
+  de Gestión de Calidad"): encabezado "CONTROL INTERNO" sin la sigla SGC, la tarjeta solo con la FECHA (sin código ni
+  revisión), sin fichas de código/revisión y pie "METALIUM | SLA de Contratación". Opciones nuevas en `sgc-layout.js`
+  (`encabezado`: `sistema`, `sigla: ''`, `sinCodificacion`; `pie` sin código) y en `xlsx-sgc.js` (pie de impresión sin
+  código). Los demás documentos (maestros, plantilla, comprobantes PDF) siguen con el formato SGC y su código, sin
+  cambios (verificado: mismas primitivas que antes).
 - Hoja **Contrataciones** (para cotejar): una fila por contratación (también las ANULADAS, con SLA "No aplica"), por
   vacante sin iniciar y por vacante con reclutamiento abierto ("Ver hoja Reclutamiento"). Columnas: folio, N° de
   solicitud, solicitante, código CC, centro de costo (nombre amable), cargo, vacantes, ingreso solicitado, aprobada el,

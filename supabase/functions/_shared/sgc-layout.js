@@ -233,18 +233,23 @@ export function encabezado(o, medir, y0 = 45) {
     p.push({ t: 'text', x: xTxt, y: Y(bases[i]), txt: l, f: 'mBold', s, c: PAL.blanco });
   });
   p.push({ t: 'path', d: rectRed(xTxt, Y(271), 76, 7, 1.5), fill: PAL.amarilloBarra });
-  p.push({ t: 'text', x: 556, y: Y(282.3), txt: o.sigla || SISTEMA_SIGLA, f: 'mBlack', s: 21.1, c: PAL.blanco });
+  // sigla: '' = sin sigla (ej. documentos de Control Interno, dic. 2026)
+  const sigla = o.sigla ?? SISTEMA_SIGLA;
+  if (sigla) p.push({ t: 'text', x: 556, y: Y(282.3), txt: sigla, f: 'mBlack', s: 21.1, c: PAL.blanco });
 
-  // filas de la tarjeta Código / Fecha / Revisión
-  const filas = [
-    { icono: 'file-text', et: 'CÓDIGO', val: o.codigo, fuerte: true },
-    { icono: 'calendar-days', et: 'FECHA', val: o.fecha },
-    { icono: 'refresh-cw', et: 'REVISIÓN', val: o.revision ?? '00' },
-  ];
-  const centros = [107, 183.5, 260];
+  // filas de la tarjeta Código / Fecha / Revisión. Con sinCodificacion
+  // (documentos de Control Interno, dic. 2026) va solo la fecha, al centro.
+  const filas = o.sinCodificacion
+    ? [{ icono: 'calendar-days', et: 'FECHA', val: o.fecha, fuerte: true }]
+    : [
+      { icono: 'file-text', et: 'CÓDIGO', val: o.codigo, fuerte: true },
+      { icono: 'calendar-days', et: 'FECHA', val: o.fecha },
+      { icono: 'refresh-cw', et: 'REVISIÓN', val: o.revision ?? '00' },
+    ];
+  const centros = o.sinCodificacion ? [183.5] : [107, 183.5, 260];
   const largo = filas.some((fi) => medir(String(fi.val ?? ''), 'f700', 24) > 1370 - 1221);
   const xSep = largo ? 1187 : 1197, xVal = largo ? 1204 : 1221;
-  [146.2, 221.6].forEach((yy) => p.push({ t: 'path', d: linea(1016, Y(yy), 1368, Y(yy)), stroke: '#DCE6EF', sw: 1.5 }));
+  if (!o.sinCodificacion) [146.2, 221.6].forEach((yy) => p.push({ t: 'path', d: linea(1016, Y(yy), 1368, Y(yy)), stroke: '#DCE6EF', sw: 1.5 }));
   filas.forEach((fi, i) => {
     const yc = Y(centros[i]);
     p.push({ t: 'icon', name: fi.icono, x: 1035, y: yc - 21, size: 42, c: PAL.iconoCard, sw: 1.9 });
@@ -482,8 +487,10 @@ export function pie(codigo, nombre, pagina, total, medir, alto = ALTO, conPagina
   let x = 38.6;
   const tramo = (txt, f, c) => { p.push({ t: 'text', x, y: yb, txt, f, s, c }); x += medir(txt, f, s); };
   tramo('METALIUM', 'f700', PAL.pieFuerte);
-  tramo(' | ', 'f400', PAL.pieSep);
-  tramo(codigo, 'f400', PAL.pieTexto);
+  if (codigo) {   // sin código (Control Interno): "METALIUM | nombre"
+    tramo(' | ', 'f400', PAL.pieSep);
+    tramo(codigo, 'f400', PAL.pieTexto);
+  }
   tramo(' | ', 'f400', PAL.pieSep);
   tramo(nombre, 'f400', PAL.pieTexto);
   if (conPagina) p.push({ t: 'text', x: 1376, y: yb, txt: total > 1 ? `Página ${pagina} de ${total}` : `Página ${pagina}`, f: 'f400', s, c: PAL.pieTexto, a: 'end' });

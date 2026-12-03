@@ -2507,3 +2507,68 @@ Muestra validada antes de hacerlo ("Sí, aplícalo" + "Juntar y permitir sumar")
   SST (autorizada + fecha / pendiente), contratado el.
 - Hoja **Detalle SLA**: la tabla "Detalle por solicitud" (todos los tipos), con el nombre del trabajador en traslados
   y demás tipos. Hoja **Reclutamiento**: una fila por tanda.
+
+## 42. Aprobadores por centro de costo: gerente de operaciones segmentado y casa matriz con Gerente General (dic. 2026)
+
+Pedido: en oficina central / gerencias / jefaturas el flujo es "solicitan, aprueba Jesús y luego Franklin (Gerente
+General)"; en obras, el administrador de obra y luego el gerente de operaciones, que se divide entre Jesús Jeanty y
+Alejandro Piña según la obra. Antes: un solo gerente de operaciones global (`perfiles.es_gerente_operaciones`) al
+final, y en los centros de oficina Franklin figuraba como "administrador de obra" (aprobaba primero, Jesús después).
+
+- Migración **0035**: `centros_costo.gerente_operaciones_id` y `centros_costo.es_casa_matriz`;
+  `perfiles.es_gerente_general` (solo un admin la cambia, trigger `trg_proteger_gerente_general`). Función
+  `agregar_aprobadores(solicitud)` con la regla única, usada por `crear_solicitud` (ingreso/traslado) y
+  `crear_solicitud_cambio` (aumento, cambio de cargo/turno, renovación, desvinculación; mismas validaciones de 0025,
+  salvo que en casa matriz no exige administrador de obra):
+  - obra: administrador de obra -> gerente de operaciones del centro;
+  - casa matriz: gerente de operaciones del centro -> Gerente General;
+  - traslado: adm. origen, adm. destino, GO origen, GO destino (si son distintos, los dos) y, si uno de los centros
+    es casa matriz, Gerente General al final;
+  - una persona en dos etapas aprueba una vez (ej. Alejandro, adm. y GO de 24/25/32); centro sin GO -> el perfil
+    con la marca "Gerente Op."; compatible con "Sin aprobación" (0028).
+- Configuración inicial (solo lo no configurado): Gerente General = Franklin Bratta; casa matriz = todo menos las
+  obras y el taller del anexo OPE del organigrama (14, 17, 19, 24, 25, 28, 29, 30, 31, 32); GO Alejandro Piña en
+  17, 19, 24, 25 y 32 (SUPUESTO: "refuerzos en el grupo 2" = 24 Metro Refuerzos de Andenes + 25 Refuerzos Andenes
+  G2; la 29 Revalorización Grupo 2, de Francisco Montesinos, quedó con Jesús), Jesús en el resto. Supuestos tomados
+  sin respuesta: traslados con los dos GO; los "otros tipos" pasan a tener el mismo flujo que ingreso.
+- App: Centros de costo con "Casa matriz", "Gerente de operaciones" y la columna "Aprueban" (el flujo resultante);
+  el administrador de obra queda bloqueado en casa matriz. Usuarios con la casilla "Gerente General".
+  `listCentrosAdmin` / `listUsuarios` toleran que la 0035 no esté corrida.
+- Las solicitudes YA creadas no cambian de aprobadores (al 02-12 había pendientes de 17/19 esperando a Jesús como GO,
+  que con la regla nueva serían de Alejandro, y la 0084 con Franklin antes que Jesús).
+- Probado en Postgres local con los centros/administradores de producción: 9 casos (ingresos, traslados entre obras
+  y hacia casa matriz, cambios en obra y en casa matriz sin administrador), error claro en obra sin administrador,
+  "Sin aprobación" de Franklin, protección de la marca; vistas reales con datos simulados sin errores.
+
+## 43. Módulo Cargos igual a los organigramas oficiales (dic. 2026)
+
+- Pedido: "esos organigramas son de los cargos que deberían aparecer en el módulo de cargos" (RRH-FOR-ORG-001
+  Organigrama General y RRH-FOR-ORG-001-OPE Anexo del personal operativo). Muestra validada ("Sí, tal cual" +
+  "Sí, los renombrados"). OJO: el organigrama NO define el flujo de aprobación; la clasificación casa matriz/obras
+  de la sección 42 la confirmó aparte.
+- `supabase/mantencion/18_cargos_organigrama.sql`: 69 cargos oficiales. 13 nuevos (Gerente de Ingeniería, Jefe de
+  Ingeniería, Jefe SST, Arquitecto Coordinador, Asistente Oficina Técnica, Administrativo de Obra, Supervisor de
+  Taller, Analista Contable, Analista General, Asesor de Bienestar y Crecimiento, Encargado de Compras y Logística,
+  Analista de Marketing, Encargado de Redes Sociales); 7 renombrados al nombre del organigrama, también en los
+  trabajadores que los tenían (Analista de Presupuestos -> Analista de Presupuesto, Coordinador de operaciones ->
+  Coordinador de Operaciones, Planificadora de Obras -> Planificador de Obras, Modelador / Proyectista -> Modelador,
+  Analista de RR.HH. -> Analista de Recursos Humanos, Asistente RR.HH. -> Asistente de Recursos Humanos, Maestro
+  Montaje -> Maestro de Montaje); 12 desactivados (no se borran ni se toca a los trabajadores): Asesora del Hogar,
+  Asistente de Gerencia, Ayudante de Construcción, Ayudante de Estructuras, Ejecutiva Comercial, Encargado de
+  Facturación y Administración, Gerente de RRHH, Jefe de Tesorería, Maestro de Estructuras (8 trab.), Montador,
+  Operador de Maquinaria, Servicios Generales. Cuando el general y el anexo escriben distinto el mismo cargo se usó
+  el nombre que ya estaba en el sistema ("Asesor en Prevención de Riesgos", "Administrador de Obras").
+- Probado con el catálogo real: primera corrida 13/7/12, segunda corrida sin cambios; 69 activos.
+
+## 44. Botones amarillos con texto azul y triángulo amarillo del fondo (dic. 2026)
+
+- Pedido: "los botones celestes o azules, dejarlos en amarillo y el texto azul; este triángulo en amarillo, el fondo en
+  puntillismo pero un amarillo transparente". Muestra (app real, antes/después) validada.
+- Tokens nuevos en `tokens.css`: `--amarillo #FFC300` (el amarillo de la barra del SGC), `--amarillo-700 #E6AE00`
+  (hover), `--amarillo-texto #001A5A` (azul Metalium).
+- Amarillo con texto azul: `.btn-primary` (views.css), `.btn-login` (login.css), `.filter-tab.active`
+  (solicitudes.css) y el botón de confirmar de los diálogos `Confirm.ask` con variante primary (toast.js usa
+  `customClass: swal-btn-amarillo`, estilo en brand.css §12). Rojo (rechazar) y verde (elegir/éxito) se mantienen.
+- Fondo (brand.css): `#content::after` (triángulo de abajo a la izquierda) y `#app-shell::after` (el pequeño fijo)
+  pasan a degradado amarillo con puntos amarillos transparentes. La franja azul de la derecha (`#content::before`)
+  y el fondo azul del login/sidebar quedan igual.

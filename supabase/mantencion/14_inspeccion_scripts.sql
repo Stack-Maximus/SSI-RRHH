@@ -122,7 +122,6 @@ insert into _esp (migracion, tipo, objeto, extra) values
   ('0022', 'tabla', 'recordatorios_aprobacion', ''),
   ('0023', 'política', 'storage.objects.storage_solicitud_adjuntos_insert', ''),
   ('0023', 'restricción', 'perfiles.perfiles_rol_sin_supervisor', ''),
-  ('0025', 'función', 'crear_solicitud_cambio', '50656af49a775628a20700af4b08a7d5|p_tipo,p_trabajador_id,p_detalle'),
   ('0027', 'función', 'alertas_vencimiento_secreto_ok', '0842def75d88e0156b7ac202c0a3989e|p_secreto'),
   ('0027', 'función', 'disparar_alertas_vencimiento', 'd1bf1043c969c6728bf50e386573634e|p_opciones'),
   ('0027', 'política', 'public.avisos_vencimiento_contrato.avisos_vencimiento_select', ''),
@@ -147,7 +146,15 @@ insert into _esp (migracion, tipo, objeto, extra) values
   ('0032', 'trigger', 'public.solicitudes.trg_validar_adjunto_solicitud', ''),
   ('0033', 'función', 'marcar_contratado', '9de409511b93f7facdfb4d785a438bdf|p_contratacion_id'),
   ('0034', 'función', 'reclutamiento_agregar_candidatos', '196b60b201868619a02e93315d3ac69d|p_reclutamiento_id,p_candidatos'),
-  ('0034', 'función', 'reclutamiento_decidir_candidato', '5ada4293bac525ae22436311f7fcc912|p_candidato_id,p_decision');
+  ('0034', 'función', 'reclutamiento_decidir_candidato', '5ada4293bac525ae22436311f7fcc912|p_candidato_id,p_decision'),
+  ('0035', 'columna', 'centros_costo.es_casa_matriz', ''),
+  ('0035', 'columna', 'centros_costo.gerente_operaciones_id', ''),
+  ('0035', 'columna', 'perfiles.es_gerente_general', ''),
+  ('0035', 'función', 'agregar_aprobadores', 'eaa90358a6f49d9b2672fe91c8c74632|p_solicitud_id'),
+  ('0035', 'función', 'crear_solicitud', '197a5ba4bbae4645070662d929de1d1f|p_tipo,p_trabajador_id,p_centro_origen_id,p_centro_destino_id,p_motivo,p_detalle'),
+  ('0035', 'función', 'crear_solicitud_cambio', 'fff4451b26e7ea3a7f35ad6e2842dce6|p_tipo,p_trabajador_id,p_detalle'),
+  ('0035', 'función', 'proteger_gerente_general', 'ac88c882acf5d22a4ca01c21e6ee4a2a|'),
+  ('0035', 'trigger', 'public.perfiles.trg_proteger_gerente_general', '');
 
 create temp table if not exists _migs (migracion text);
 truncate _migs;
@@ -185,7 +192,8 @@ insert into _migs values
   ('0031'),
   ('0032'),
   ('0033'),
-  ('0034');
+  ('0034'),
+  ('0035');
 
 create temp table if not exists _rev (migracion text, tipo text, objeto text, estado text);
 truncate _rev;

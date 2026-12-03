@@ -97,8 +97,8 @@
 .btn-login {
   width: 100%;
   padding: 14px;
-  background: var(--accent);
-  color: #fff;
+  background: var(--amarillo);
+  color: var(--amarillo-texto);
   border-radius: var(--r);
   font-size: 14px;
   font-weight: 600;
@@ -106,9 +106,9 @@
   transition: all var(--t);
 }
 .btn-login:hover:not(:disabled) {
-  background: var(--accent-700);
+  background: var(--amarillo-700);
   transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(0, 155, 219, .35);
+  box-shadow: 0 6px 18px rgba(255, 195, 0, .35);
 }
 .btn-login:disabled { opacity: .65; cursor: wait; transform: none; }
 

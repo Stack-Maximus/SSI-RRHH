@@ -260,19 +260,20 @@
   z-index: -1;
 }
 
-/* Stripe izquierda inferior · paralelogramo celeste con halftone dots */
+/* Stripe izquierda inferior · triángulo AMARILLO con puntillismo amarillo
+   transparente (dic. 2026, a pedido; antes era celeste) */
 #content::after {
   content: '';
   position: absolute;
   bottom: 0; left: 0;
   width: 42%; height: 75%;
   background-image:
-    /* Capa 1: halftone dots */
-    radial-gradient(circle, rgba(0, 90, 170, 0.28) 1.3px, transparent 1.6px),
-    /* Capa 2: gradient celeste */
+    /* Capa 1: halftone dots (amarillo transparente) */
+    radial-gradient(circle, rgba(230, 170, 0, 0.38) 1.3px, transparent 1.6px),
+    /* Capa 2: gradient amarillo */
     linear-gradient(45deg,
-      rgba(0, 155, 219, 0.22) 0%,
-      rgba(0, 90, 180, 0.20) 50%,
+      rgba(255, 195, 0, 0.26) 0%,
+      rgba(255, 180, 0, 0.18) 50%,
       transparent 100%);
   background-size: 11px 11px, 100% 100%;
   background-repeat: repeat, no-repeat;
@@ -333,11 +334,12 @@
   position: fixed;
   bottom: 0; left: 250px;
   width: 280px; height: 200px;
+  /* amarillo con puntillismo amarillo transparente (dic. 2026; antes celeste) */
   background-image:
-    radial-gradient(circle, rgba(0, 26, 90, 0.22) 1.2px, transparent 1.5px),
+    radial-gradient(circle, rgba(230, 170, 0, 0.32) 1.2px, transparent 1.5px),
     linear-gradient(45deg,
-      rgba(0, 155, 219, 0.15) 0%,
-      rgba(0, 80, 170, 0.22) 60%,
+      rgba(255, 195, 0, 0.18) 0%,
+      rgba(255, 180, 0, 0.22) 60%,
       transparent 100%);
   background-size: 10px 10px, 100% 100%;
   background-repeat: repeat, no-repeat;
@@ -452,3 +454,13 @@ button.btn-warning:hover:not(:disabled) {
 .archivo-card:hover {
   transform: none !important;
 }
+/* =================================================================
+   12. CONFIRMACIONES · botón principal amarillo con texto azul (dic. 2026)
+   ================================================================= */
+.swal2-styled.swal2-confirm.swal-btn-amarillo {
+  background: #FFC300 !important;
+  color: #001A5A !important;
+  border: 1px solid #FFC300 !important;
+}
+.swal2-styled.swal2-confirm.swal-btn-amarillo:hover { background: #E6AE00 !important; border-color: #E6AE00 !important; }
+.swal2-styled.swal2-confirm.swal-btn-amarillo:focus { box-shadow: 0 0 0 3px rgba(255, 195, 0, .45) !important; }

@@ -189,10 +189,11 @@
   font-family: inherit;
 }
 .btn-primary {
-  background: var(--accent);
-  color: #fff;
+  background: var(--amarillo);
+  color: var(--amarillo-texto);
+  border-color: var(--amarillo);
 }
-.btn-primary:hover:not(:disabled) { background: var(--accent-700); }
+.btn-primary:hover:not(:disabled) { background: var(--amarillo-700); border-color: var(--amarillo-700); }
 .btn-secondary {
   background: var(--surface-2);
   color: var(--text);
@@ -309,3 +310,5 @@
     font-size: 12px;
   }
 }
+/* Centros de costo: columna "Aprueban" (migración 0035) */
+.flujo-aprob { font-size: 12.5px; min-width: 200px; line-height: 1.35; }

@@ -9,6 +9,11 @@
  * aprobadores; quedan aprobadas al crearlas y le llegan a RRHH. La regla
  * vive en la base (triggers de 0028); solo un admin puede marcarla.
  *
+ * Gerente General (perfiles.es_gerente_general, migración 0035): último
+ * aprobador de las solicitudes de casa matriz (ver Centros de costo). El
+ * gerente de operaciones que aprueba cada obra se elige en Centros de costo;
+ * la marca "Gerente Op." queda para los centros que no tienen uno asignado.
+ *
  * Gerente de Prevención (migración 0016) recibe copia por correo de todo
  * rechazo de homologación SST, sea cual sea el centro de costo -- a
  * diferencia de Gerente de Operaciones, no es aprobador de nada, así que
@@ -50,7 +55,10 @@ export async function renderUsuarios(container) {
       </td>
       <td><select class="u-input" data-field="rol">${optsRol(u.rol)}</select></td>
       <td><select class="u-input" data-field="centro_costo_id">${optsCentros(u.centro_costo_id)}</select></td>
-      <td class="u-center"><input type="checkbox" class="u-input" data-field="es_gerente_operaciones" ${u.es_gerente_operaciones ? 'checked' : ''}></td>
+      <td class="u-center"><input type="checkbox" class="u-input" data-field="es_gerente_operaciones" ${u.es_gerente_operaciones ? 'checked' : ''} title="Aprueba en los centros de costo que no tienen gerente de operaciones asignado"></td>
+      <td class="u-center">${'es_gerente_general' in u
+        ? `<input type="checkbox" class="u-input" data-field="es_gerente_general" ${u.es_gerente_general ? 'checked' : ''} title="Último aprobador de las solicitudes de casa matriz">`
+        : '<input type="checkbox" disabled title="Falta correr la migración 0035">'}</td>
       <td class="u-center"><input type="checkbox" class="u-input" data-field="es_gerente_prevencion" ${u.es_gerente_prevencion ? 'checked' : ''}></td>
       <td class="u-center">${'aprobacion_automatica' in u
         ? `<input type="checkbox" class="u-input" data-field="aprobacion_automatica" ${u.aprobacion_automatica ? 'checked' : ''} title="Sus solicitudes no requieren aprobación">`
@@ -82,7 +90,7 @@ export async function renderUsuarios(container) {
     </div>
     <div class="table-wrap">
       <table class="data-table">
-        <thead><tr><th>Usuario</th><th>Rol</th><th>Centro de costo</th><th>Gerente Op.</th><th>Gerente Prev.</th><th title="Sus solicitudes no requieren aprobación: quedan aprobadas al crearlas y le llegan a RRHH">Sin aprobación</th><th>Activo</th></tr></thead>
+        <thead><tr><th>Usuario</th><th>Rol</th><th>Centro de costo</th><th>Gerente Op.</th><th title="Último aprobador de las solicitudes de casa matriz (oficina central, gerencias y jefaturas)">Gerente General</th><th>Gerente Prev.</th><th title="Sus solicitudes no requieren aprobación: quedan aprobadas al crearlas y le llegan a RRHH">Sin aprobación</th><th>Activo</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
     </div>`;
@@ -122,7 +130,9 @@ export async function renderUsuarios(container) {
         if (field === 'activo') tr.classList.toggle('row-inactivo', !value);
         Toast.success('Guardado', field === 'aprobacion_automatica'
           ? (value ? 'Sus próximas solicitudes no requieren aprobación.' : 'Sus próximas solicitudes vuelven a pasar por aprobación.')
-          : '');
+          : field === 'es_gerente_general'
+            ? (value ? 'Aprueba al final las solicitudes de casa matriz.' : 'Ya no aprueba las solicitudes de casa matriz.')
+            : '');
       } catch (e) {
         console.error('[usuarios] update', e);
         Toast.error('Error', 'No se pudo guardar el cambio.');

@@ -32,7 +32,8 @@ export const Confirm = {
    * Uso: const ok = await Confirm.ask({ title: '...', text: '...', variant: 'danger' });
    */
   async ask({ title, text = '', variant = 'primary', confirmText = 'Continuar', cancelText = 'Cancelar' }) {
-    const colors = { primary: '#009BDB', danger: '#dc2626', success: '#16a34a' };
+    // primary: amarillo Metalium con texto azul (dic. 2026; ver brand.css "swal-btn-amarillo")
+    const colors = { primary: '#FFC300', danger: '#dc2626', success: '#16a34a' };
     const result = await Swal.fire({
       title,
       text,
@@ -42,6 +43,7 @@ export const Confirm = {
       cancelButtonText: cancelText,
       confirmButtonColor: colors[variant] || colors.primary,
       cancelButtonColor: '#6b7280',
+      customClass: (colors[variant] ? variant : 'primary') === 'primary' ? { confirmButton: 'swal-btn-amarillo' } : undefined,
       reverseButtons: true
     });
     return result.isConfirmed;

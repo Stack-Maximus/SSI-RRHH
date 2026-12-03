@@ -231,9 +231,13 @@ export const Data = {
   // ---------- Gestión de usuarios (admin) ----------
   async listUsuarios() {
     const campos = 'id, nombre, email, rol, centro_costo_id, es_gerente_operaciones, es_gerente_prevencion, activo';
-    // aprobacion_automatica la crea la migración 0028; si todavía no se corre,
-    // la lista se carga igual sin esa columna (la casilla aparece deshabilitada).
-    let { data, error } = await supabase.from('perfiles').select(campos + ', aprobacion_automatica').order('nombre');
+    // aprobacion_automatica (migración 0028) y es_gerente_general (0035): si
+    // todavía no se corren, la lista se carga igual sin esas columnas (la
+    // casilla aparece deshabilitada).
+    let { data, error } = await supabase.from('perfiles').select(campos + ', aprobacion_automatica, es_gerente_general').order('nombre');
+    if (error && /es_gerente_general/.test(error.message || '')) {
+      ({ data, error } = await supabase.from('perfiles').select(campos + ', aprobacion_automatica').order('nombre'));
+    }
     if (error && /aprobacion_automatica/.test(error.message || '')) {
       ({ data, error } = await supabase.from('perfiles').select(campos).order('nombre'));
     }
@@ -418,17 +422,23 @@ export const Data = {
 
   // ---------- Gestión de centros de costo (admin) ----------
   async listCentrosAdmin() {
-    const { data, error } = await supabase
-      .from('centros_costo')
-      .select('id, codigo, nombre, admin_obra_id, prevencionista_id, activo')
-      .order('nombre');
+    const campos = 'id, codigo, nombre, admin_obra_id, prevencionista_id, activo';
+    // gerente_operaciones_id / es_casa_matriz (migración 0035): si todavía no
+    // se corre, se carga igual sin esas columnas.
+    let { data, error } = await supabase
+      .from('centros_costo').select(campos + ', gerente_operaciones_id, es_casa_matriz').order('nombre');
+    if (error && /gerente_operaciones_id|es_casa_matriz/.test(error.message || '')) {
+      ({ data, error } = await supabase.from('centros_costo').select(campos).order('nombre'));
+    }
     if (error) throw error;
     return data || [];
   },
 
-  async crearCentro({ codigo, nombre, admin_obra_id, prevencionista_id }) {
-    const { error } = await supabase
-      .from('centros_costo').insert({ codigo, nombre, admin_obra_id: admin_obra_id || null, prevencionista_id: prevencionista_id || null });
+  async crearCentro({ codigo, nombre, admin_obra_id, prevencionista_id, gerente_operaciones_id, es_casa_matriz }) {
+    const fila = { codigo, nombre, admin_obra_id: admin_obra_id || null, prevencionista_id: prevencionista_id || null };
+    if (gerente_operaciones_id !== undefined) fila.gerente_operaciones_id = gerente_operaciones_id || null;   // 0035
+    if (es_casa_matriz !== undefined) fila.es_casa_matriz = !!es_casa_matriz;
+    const { error } = await supabase.from('centros_costo').insert(fila);
     if (error) throw error;
   },
 

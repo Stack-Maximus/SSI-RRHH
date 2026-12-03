@@ -6,6 +6,10 @@
   --accent: #009BDB;
   --accent-700: #0078b0;
   --accent-100: #e0f4fc;
+  /* Botones principales en amarillo Metalium con texto azul (dic. 2026) */
+  --amarillo: #FFC300;
+  --amarillo-700: #E6AE00;
+  --amarillo-texto: #001A5A;
 
   /* Surfaces */
   --bg: #f5f7fb;

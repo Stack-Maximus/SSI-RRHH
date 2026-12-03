@@ -2529,8 +2529,9 @@ final, y en los centros de oficina Franklin figuraba como "administrador de obra
 - Configuración inicial (solo lo no configurado): Gerente General = Franklin Bratta; casa matriz = todo menos las
   obras y el taller del anexo OPE del organigrama (14, 17, 19, 24, 25, 28, 29, 30, 31, 32); GO Alejandro Piña en
   17, 19, 24, 25 y 32 (SUPUESTO: "refuerzos en el grupo 2" = 24 Metro Refuerzos de Andenes + 25 Refuerzos Andenes
-  G2; la 29 Revalorización Grupo 2, de Francisco Montesinos, quedó con Jesús), Jesús en el resto. Supuestos tomados
-  sin respuesta: traslados con los dos GO; los "otros tipos" pasan a tener el mismo flujo que ingreso.
+  G2; la 29 Revalorización Grupo 2, de Francisco Montesinos, quedó con Jesús), Jesús en el resto. Los "otros tipos"
+  pasan a tener el mismo flujo que ingreso (confirmado el 03-12: "Igual que ingreso"). En traslado, la 0036 dejó un
+  solo GO, el del destino (sección 45).
 - App: Centros de costo con "Casa matriz", "Gerente de operaciones" y la columna "Aprueban" (el flujo resultante);
   el administrador de obra queda bloqueado en casa matriz. Usuarios con la casilla "Gerente General".
   `listCentrosAdmin` / `listUsuarios` toleran que la 0035 no esté corrida.
@@ -2572,3 +2573,26 @@ final, y en los centros de oficina Franklin figuraba como "administrador de obra
 - Fondo (brand.css): `#content::after` (triángulo de abajo a la izquierda) y `#app-shell::after` (el pequeño fijo)
   pasan a degradado amarillo con puntos amarillos transparentes. La franja azul de la derecha (`#content::before`)
   y el fondo azul del login/sidebar quedan igual.
+- Ajuste (opción B de la muestra, "un poco más apegado al color de los botones"): el triángulo y el pequeño fijo usan el
+  mismo amarillo `#FFC300` de los botones, degradado 0,65 -> 0,48 (0,45 -> 0,55 el pequeño) y puntos 0,95 / 0,85.
+
+## 45. Traslado: aprueba el gerente de operaciones del destino (dic. 2026)
+
+- Contexto: el 03-12 se corrió la 0035 en producción (pegada desde el chat). Resultado validado por el usuario: obras
+  adm. de obra -> GO de esa obra (Alejandro Piña en 17, 19, 24, 25, 32; Jesús Jeanty en el resto); casa matriz
+  (gerencias/jefaturas) Jesús -> Franklin Bratta como último aprobador.
+- Respuestas: en un traslado entre obras de distinto GO aprueba **solo el GO de la obra de destino** (antes había uno
+  solo, Jesús; la 0035 ponía a los dos). Aumento, cambio de cargo/turno, renovación y desvinculación quedan **igual que
+  ingreso** (adm. de obra -> GO de la obra; casa matriz Jesús -> Franklin).
+- Migración **0036_traslado_go_destino.sql**: solo `agregar_aprobadores`. Traslado = adm. origen -> adm. destino ->
+  GO del destino (+ Gerente General al final si uno de los dos centros es casa matriz). Ej.: 14 -> 19 = Francisco
+  Aguilera -> Christopher Saavedra -> Alejandro Piña; 19 -> 14 = Christopher -> Francisco -> Jesús; 6 (CM) -> 19 =
+  Christopher -> Alejandro -> Franklin; 31 -> 6 (CM) = Rodrigo Vallejos -> Jesús -> Franklin.
+- App: texto de ayuda de Centros de costo actualizado. 0035 del repo alineada con lo que quedó en producción (sin el
+  comentario dentro de `crear_solicitud_cambio`, para que la inspección 14 no la marque como versión anterior).
+- Pendientes creadas antes de la 0035/0036 (no cambian solas): RRH-TRA-000013 (14 -> 19, falta Jesús; con la regla
+  nueva sería Alejandro, que además es quien la pidió) y RRH-TRA-000012 (31 -> 2 casa matriz, Franklin antes que
+  Jesús). Se entregó un SQL opcional por el chat para dejarlas con la regla nueva.
+- Probado en Postgres local con los centros/adm. de producción: 0035 + 0036 dos veces, 13 casos (ingresos, traslados
+  entre obras del mismo y de distinto GO en los dos sentidos, desde y hacia casa matriz, cambios). Hash de la función
+  verificado contra la inspección.

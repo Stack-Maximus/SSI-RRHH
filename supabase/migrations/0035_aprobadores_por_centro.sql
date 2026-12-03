@@ -241,7 +241,6 @@ begin
 
   select c.id, c.codigo, c.nombre, c.admin_obra_id, coalesce(c.es_casa_matriz, false) as casa_matriz into v_centro
   from public.centros_costo c where c.id = v_trab.centro_costo_id;
-  -- En una obra el administrador de obra es el primer aprobador: tiene que estar.
   if not v_centro.casa_matriz and v_centro.admin_obra_id is null then
     raise exception 'La obra % (%) del trabajador % no tiene administrador de obra asignado, y es quien debe aprobar. Pídele al administrador del sistema que lo asigne en Centros de costo.',
       v_centro.codigo, left(coalesce(v_centro.nombre, ''), 60), v_nombre;

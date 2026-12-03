@@ -260,8 +260,8 @@
   z-index: -1;
 }
 
-/* Stripe izquierda inferior · triángulo AMARILLO con puntillismo amarillo
-   transparente (dic. 2026, a pedido; antes era celeste) */
+/* Stripe izquierda inferior · triángulo AMARILLO (el mismo #FFC300 de los
+   botones) con puntillismo amarillo (dic. 2026, a pedido; antes era celeste) */
 #content::after {
   content: '';
   position: absolute;
@@ -269,11 +269,11 @@
   width: 42%; height: 75%;
   background-image:
     /* Capa 1: halftone dots (amarillo transparente) */
-    radial-gradient(circle, rgba(230, 170, 0, 0.38) 1.3px, transparent 1.6px),
+    radial-gradient(circle, rgba(255, 195, 0, 0.95) 1.3px, transparent 1.6px),
     /* Capa 2: gradient amarillo */
     linear-gradient(45deg,
-      rgba(255, 195, 0, 0.26) 0%,
-      rgba(255, 180, 0, 0.18) 50%,
+      rgba(255, 195, 0, 0.65) 0%,
+      rgba(255, 195, 0, 0.48) 50%,
       transparent 100%);
   background-size: 11px 11px, 100% 100%;
   background-repeat: repeat, no-repeat;
@@ -336,10 +336,10 @@
   width: 280px; height: 200px;
   /* amarillo con puntillismo amarillo transparente (dic. 2026; antes celeste) */
   background-image:
-    radial-gradient(circle, rgba(230, 170, 0, 0.32) 1.2px, transparent 1.5px),
+    radial-gradient(circle, rgba(255, 195, 0, 0.85) 1.2px, transparent 1.5px),
     linear-gradient(45deg,
-      rgba(255, 195, 0, 0.18) 0%,
-      rgba(255, 180, 0, 0.22) 60%,
+      rgba(255, 195, 0, 0.45) 0%,
+      rgba(255, 195, 0, 0.55) 60%,
       transparent 100%);
   background-size: 10px 10px, 100% 100%;
   background-repeat: repeat, no-repeat;

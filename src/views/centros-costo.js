@@ -96,7 +96,7 @@ export async function renderCentrosCosto(container) {
     </div>
 
     <div class="sol-toolbar"><span class="muted">${centros.length} centro(s)</span></div>
-    ${con0035 ? `<p class="hint">Quién aprueba: en una <b>obra</b>, el administrador de obra y luego su gerente de operaciones. En <b>casa matriz</b> (oficina central, gerencias, jefaturas), el gerente de operaciones y luego el Gerente General${gg ? ` (${escapeHtml(gg.nombre)})` : ' (márcalo en Usuarios)'}. En un traslado aprueban los de ambos centros. Los cambios valen para las solicitudes nuevas.</p>` : ''}
+    ${con0035 ? `<p class="hint">Quién aprueba: en una <b>obra</b>, el administrador de obra y luego su gerente de operaciones. En <b>casa matriz</b> (oficina central, gerencias, jefaturas), el gerente de operaciones y luego el Gerente General${gg ? ` (${escapeHtml(gg.nombre)})` : ' (márcalo en Usuarios)'}. En un traslado aprueban los administradores de obra de los dos centros y el gerente de operaciones del centro de destino. Los cambios valen para las solicitudes nuevas.</p>` : ''}
     <div class="table-wrap">
       <table class="data-table">
         <thead><tr><th>Código</th><th>Nombre</th>${con0035 ? '<th title="Oficina central, gerencias, jefaturas">Casa matriz</th>' : ''}<th>Administrador de obra</th>${con0035 ? '<th>Gerente de operaciones</th><th>Aprueban</th>' : ''}<th>Prevencionista (homologación)</th><th>Activo</th></tr></thead>

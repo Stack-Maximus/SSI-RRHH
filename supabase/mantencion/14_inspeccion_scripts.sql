@@ -150,11 +150,11 @@ insert into _esp (migracion, tipo, objeto, extra) values
   ('0035', 'columna', 'centros_costo.es_casa_matriz', ''),
   ('0035', 'columna', 'centros_costo.gerente_operaciones_id', ''),
   ('0035', 'columna', 'perfiles.es_gerente_general', ''),
-  ('0035', 'función', 'agregar_aprobadores', 'eaa90358a6f49d9b2672fe91c8c74632|p_solicitud_id'),
   ('0035', 'función', 'crear_solicitud', '197a5ba4bbae4645070662d929de1d1f|p_tipo,p_trabajador_id,p_centro_origen_id,p_centro_destino_id,p_motivo,p_detalle'),
-  ('0035', 'función', 'crear_solicitud_cambio', 'fff4451b26e7ea3a7f35ad6e2842dce6|p_tipo,p_trabajador_id,p_detalle'),
+  ('0035', 'función', 'crear_solicitud_cambio', '750342f310259c9210ec6b6c43e99dc5|p_tipo,p_trabajador_id,p_detalle'),
   ('0035', 'función', 'proteger_gerente_general', 'ac88c882acf5d22a4ca01c21e6ee4a2a|'),
-  ('0035', 'trigger', 'public.perfiles.trg_proteger_gerente_general', '');
+  ('0035', 'trigger', 'public.perfiles.trg_proteger_gerente_general', ''),
+  ('0036', 'función', 'agregar_aprobadores', '7200887bd57c050c3b9ee25a61d7d138|p_solicitud_id');
 
 create temp table if not exists _migs (migracion text);
 truncate _migs;
@@ -193,7 +193,8 @@ insert into _migs values
   ('0032'),
   ('0033'),
   ('0034'),
-  ('0035');
+  ('0035'),
+  ('0036');
 
 create temp table if not exists _rev (migracion text, tipo text, objeto text, estado text);
 truncate _rev;

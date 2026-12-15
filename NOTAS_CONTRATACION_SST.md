@@ -2596,3 +2596,27 @@ final, y en los centros de oficina Franklin figuraba como "administrador de obra
 - Probado en Postgres local con los centros/adm. de producción: 0035 + 0036 dos veces, 13 casos (ingresos, traslados
   entre obras del mismo y de distinto GO en los dos sentidos, desde y hacia casa matriz, cambios). Hash de la función
   verificado contra la inspección.
+
+## 46. Inicio por segmentos y amarillo detrás de los recuadros (dic. 2026)
+
+- Pedido: "no quiero que se sobreponga a los recuadros el color, tiene que sobreponerse el cuadro a eso amarillo" y
+  "esos accesos rápidos divididos por segmento, RRHH, SST y Administración, que se vea atractivo". Muestra validada
+  ("Sí, así" + quitar "Estado del proyecto").
+- Causa del amarillo encima: el acento fijo de abajo (`#app-shell::after`, brand.css §8, z-index 0) se pintaba
+  después de `#content` (que no tenía z-index). Con el celeste suave casi no se notaba; con el amarillo tapaba las
+  tarjetas de abajo a la izquierda. Arreglo: `#content { z-index: 1 }` (brand.css §6). El amarillo queda detrás y se
+  ve en los espacios; el contenido ya era su propio contexto de apilamiento (`isolation`), así que menús y modales no
+  cambian (topbar 50, sidebar 60, modales 200 siguen encima).
+- `src/views/inicio.js`: los accesos del rol (`ROLES[rol].menu`) agrupados en 4 segmentos, cada uno con color, ícono,
+  frase y contador: **Mi gestión** (Nueva solicitud, Mis solicitudes, Bandeja; celeste), **Recursos Humanos**
+  (Solicitudes, Historial, Aprobaciones pendientes, Contratación, SLA Contratación; azul), **Seguridad y Salud en el
+  Trabajo** (Homologación SST, SLA Homologación; verde) y **Administración** (Usuarios, Centros de costo, Cargos,
+  Trabajadores, Checklist documentos, Dashboard; amarillo con texto azul). Cada tarjeta trae una línea de ayuda y una
+  flecha. Un segmento sin vistas para el rol no aparece; una vista nueva que no esté en ningún segmento cae en "Otros
+  accesos". Se quitó la tarjeta "Estado del proyecto" (hoja de ruta antigua).
+- `src/styles/inicio.css` (nuevo, importado en main.css antes de brand.css): segmentos con franja de color a la
+  izquierda y fondo blanco translúcido; tarjetas que suben y se tiñen del color del segmento al pasar el mouse. En
+  pantallas de 1600 px o más, con varios segmentos, van en dos columnas tipo mosaico. En el celular, una columna y
+  sin el contador.
+- Probado con el arnés (Playwright) como Administrador, RRHH y Solicitante, en escritorio y celular, sin errores de
+  consola. `vite build` OK.

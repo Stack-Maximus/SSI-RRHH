@@ -232,6 +232,9 @@
 #content {
   position: relative;
   isolation: isolate;
+  /* Por encima del acento fijo de abajo (#app-shell::after, §8): el amarillo
+     queda DETRÁS de las tarjetas y se ve solo en los espacios (dic. 2026) */
+  z-index: 1;
   /* Fondo con dots sutiles repartidos en todo el área */
   background-image:
     radial-gradient(circle, rgba(0, 26, 90, 0.07) 1.1px, transparent 1.4px) !important;

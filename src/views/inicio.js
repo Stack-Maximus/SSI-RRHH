@@ -29,7 +29,7 @@ const SEGMENTOS = [
     sub: 'Procesar solicitudes, contratar y cumplir plazos',
     icon: '\u{1F465}',
     color: '#2563EB',
-    vistas: ['solicitudes', 'historial', 'aprobaciones-pendientes', 'contrataciones', 'dashboard-rrhh']
+    vistas: ['solicitudes', 'historial', 'aprobaciones-pendientes', 'reclutamiento', 'contrataciones', 'dashboard-reclutamiento', 'dashboard-rrhh']
   },
   {
     id: 'sst',
@@ -57,7 +57,9 @@ const DESCRIPCION = {
   'solicitudes':             'Todas las solicitudes y su proceso en RRHH',
   'historial':               'Solicitudes cerradas',
   'aprobaciones-pendientes': 'Quién tiene solicitudes por aprobar',
-  'contrataciones':          'Candidatos, documentos y contratos',
+  'reclutamiento':           'Envío de CV para que el solicitante elija',
+  'contrataciones':          'Del candidato elegido al contrato',
+  'dashboard-reclutamiento': 'Plazo de RRHH: 6 días hábiles por envío',
   'dashboard-rrhh':          'Plazo de RRHH: 3 días hábiles',
   'homologacion':            'Autorizar o rechazar el ingreso a obra',
   'dashboard-prevencion':    'Plazo de Prevención: 9 días hábiles',

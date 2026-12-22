@@ -626,6 +626,32 @@ export const Data = {
     return data.id;
   },
 
+  /** Documentos de varias contrataciones: Map contratacion_id -> [documentos] */
+  async documentosDeContrataciones(contratacionIds) {
+    const u = [...new Set(contratacionIds.filter(Boolean))];
+    if (!u.length) return new Map();
+    const { data, error } = await supabase
+      .from('documentos_contratacion').select('*').in('contratacion_id', u).order('created_at');
+    if (error) throw error;
+    const map = new Map();
+    (data || []).forEach(d => { if (!map.has(d.contratacion_id)) map.set(d.contratacion_id, []); map.get(d.contratacion_id).push(d); });
+    return map;
+  },
+
+  /**
+   * La obra (solicitante) completa RUT, correo y teléfono de su candidato.
+   * Vía RPC (migración 0037): la obra no tiene UPDATE directo en contrataciones.
+   */
+  async obraActualizarCandidato(contratacionId, { rut, email, telefono }) {
+    const { error } = await supabase.rpc('obra_actualizar_candidato', {
+      p_contratacion_id: contratacionId,
+      p_rut: rut ?? null,
+      p_email: email ?? null,
+      p_telefono: telefono ?? null
+    });
+    if (error) throw error;
+  },
+
   async urlDocumentoContratacion(storagePath, expiresIn = 300) {
     const { data, error } = await supabase.storage
       .from('contratacion-documentos').createSignedUrl(storagePath, expiresIn);

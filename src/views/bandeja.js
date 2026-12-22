@@ -76,18 +76,30 @@ export async function renderBandeja(container) {
 
 async function decidir(aprobacionId, solicitudId, decision, container) {
   const esRechazo = decision === 'rechazado';
-  const ok = await Confirm.ask({
-    title: esRechazo ? '¿Rechazar la solicitud?' : '¿Aprobar?',
-    text: esRechazo
-      ? 'Si rechazás, la solicitud completa queda rechazada.'
-      : 'Tu aprobación queda registrada. Si faltan otros aprobadores, sigue pendiente hasta que todos aprueben.',
-    variant: esRechazo ? 'danger' : 'success',
-    confirmText: esRechazo ? 'Rechazar' : 'Aprobar'
-  });
-  if (!ok) return;
+  let comentario = null;
+  if (esRechazo) {
+    // Dic. 2026: el motivo es obligatorio (también lo exige la BD, migración
+    // 0037). La obra lo ve en Mis solicitudes, en el comprobante y en el correo.
+    comentario = await Confirm.pedirTexto({
+      title: '¿Rechazar la solicitud?',
+      text: 'Si rechazas, la solicitud completa queda rechazada.',
+      label: 'Motivo del rechazo (lo verá quien hizo la solicitud)',
+      placeholder: 'Ej.: el cargo no corresponde a la obra; falta indicar la fecha de inicio...',
+      confirmText: 'Rechazar'
+    });
+    if (comentario === null) return;
+  } else {
+    const ok = await Confirm.ask({
+      title: '¿Aprobar?',
+      text: 'Tu aprobación queda registrada. Si faltan otros aprobadores, sigue pendiente hasta que todos aprueben.',
+      variant: 'success',
+      confirmText: 'Aprobar'
+    });
+    if (!ok) return;
+  }
 
   try {
-    await Data.decidir(aprobacionId, decision);
+    await Data.decidir(aprobacionId, decision, comentario);
     // Cierre (a solicitante + RRHH si quedó aprobada/rechazada) y, si sigue pendiente, aviso al siguiente turno
     Data.notificar('cambio_estado', solicitudId);
     Data.notificar('pendiente_aprobador', solicitudId);

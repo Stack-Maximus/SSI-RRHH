@@ -39,6 +39,10 @@ export async function renderContratacionDetalle(container, contratacionId, backV
     return;
   }
 
+  // Quién subió cada documento (dic. 2026: la obra también sube, migración 0037)
+  let subidores = new Map();
+  try { subidores = await Data.perfilesPorId(documentos.map(d => d.subido_por)); } catch (e) { console.warn('[contratacion-detalle] perfiles', e); }
+
   const centrosMap = new Map(centros.map(c2 => [c2.id, c2]));
   const cerrada = c.estado === 'contratado' || c.estado === 'anulada';
   const prog = progresoDocumentos(checklist, documentos, c.tipo_trabajador, c);
@@ -116,12 +120,13 @@ export async function renderContratacionDetalle(container, contratacionId, backV
           <div class="chk-nombre">${subido ? '✅' : (item.obligatorio ? '⬜' : '◽')} ${escapeHtml(item.nombre)}
             ${item.obligatorio ? '<span class="badge badge-neutral">Obligatorio</span>' : '<span class="badge badge-neutral">Opcional</span>'}
             ${item.requerido_homologacion ? '<span class="badge badge-info" title="Visible para el prevencionista (homologación)">SST</span>' : ''}
+            ${item.carga === 'obra' ? '<span class="badge badge-neutral" title="Lo sube la obra desde Mis solicitudes (RRHH igual puede subirlo o reemplazarlo)">Lo sube la obra</span>' : ''}
             ${docsConProblema.has(item.id) ? '<span class="badge badge-danger" title="Prevención marcó este documento en el último rechazo">⚠️ Revisar</span>' : ''}
           </div>
           ${subido ? `<div class="muted">
               <button class="link-btn" data-doc="${doc.storage_path}">${escapeHtml(doc.nombre_archivo)}</button>
-              · subido ${fechaCorta(doc.created_at)}
-            </div>` : '<div class="muted">Sin subir.</div>'}
+              · subido ${fechaCorta(doc.created_at)}${subidores.get(doc.subido_por)?.nombre ? ` por ${escapeHtml(subidores.get(doc.subido_por).nombre)}` : ''}
+            </div>` : `<div class="muted">${item.carga === 'obra' ? 'Sin subir (le toca a la obra).' : 'Sin subir.'}</div>`}
         </div>
         ${editable ? `<label class="btn btn-secondary" style="cursor:pointer;">${subido ? 'Reemplazar' : 'Subir'}
             <input type="file" data-item="${item.id}" hidden accept=".pdf,.png,.jpg,.jpeg,.docx,.doc"></label>` : ''}

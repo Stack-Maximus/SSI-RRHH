@@ -2,7 +2,9 @@
  * Vista "Checklist de documentos" (admin) · catálogo de documentos del
  * proceso de Contratación. Define en qué checklist aparece cada documento
  * (administrativo / operativo), si es obligatorio y si el prevencionista
- * (SST) debe verlo para homologar.
+ * (SST) debe verlo para homologar. Dic. 2026: columna "Lo sube" (Obra o
+ * RRHH, migración 0037): los de la obra los sube quien pidió el ingreso,
+ * desde "Mis solicitudes"; RRHH puede subir o reemplazar cualquiera.
  */
 
 import { Data } from '../db/data.js';
@@ -30,6 +32,12 @@ export async function renderChecklistDocumentos(container) {
       <td class="u-center"><input type="checkbox" class="k-input" data-field="aplica_operativo" ${chk(i.aplica_operativo)}></td>
       <td class="u-center"><input type="checkbox" class="k-input" data-field="obligatorio" ${chk(i.obligatorio)}></td>
       <td class="u-center"><input type="checkbox" class="k-input" data-field="requerido_homologacion" ${chk(i.requerido_homologacion)}></td>
+      <td class="u-center">
+        <select class="k-input k-carga" data-field="carga" aria-label="Quién sube ${escapeHtml(i.nombre)}">
+          <option value="obra" ${i.carga === 'obra' ? 'selected' : ''}>Obra</option>
+          <option value="rrhh" ${i.carga !== 'obra' ? 'selected' : ''}>RRHH</option>
+        </select>
+      </td>
       <td class="u-center"><input type="checkbox" class="k-input" data-field="activo" ${chk(i.activo)}></td>
     </tr>`).join('');
 
@@ -44,7 +52,9 @@ export async function renderChecklistDocumentos(container) {
       </div>
       <div class="form-actions"><button class="btn btn-primary" id="nc-crear">Agregar documento</button></div>
       <p class="hint">Marca en la tabla si aplica a administrativo, a operativo, si es obligatorio y si el
-        prevencionista necesita verlo para homologar. Desactívalo (en vez de borrarlo) para sacarlo de los
+        prevencionista necesita verlo para homologar. En <b>Lo sube</b> eliges quién lo carga: la <b>obra</b>
+        (desde Mis solicitudes, cuando ya hay un candidato) o <b>RRHH</b> (desde Contratación). RRHH puede
+        subir o reemplazar cualquiera. Desactívalo (en vez de borrarlo) para sacarlo de los
         checklists nuevos sin perder el historial de los ya subidos.</p>
     </div>
 
@@ -52,7 +62,7 @@ export async function renderChecklistDocumentos(container) {
     <div class="table-wrap">
       <table class="data-table">
         <thead><tr>
-          <th>Nombre</th><th>Administrativo</th><th>Operativo</th><th>Obligatorio</th><th>SST / Homologación</th><th>Activo</th>
+          <th>Nombre</th><th>Administrativo</th><th>Operativo</th><th>Obligatorio</th><th>SST / Homologación</th><th title="Obra: lo sube quien pidió el ingreso, desde Mis solicitudes. RRHH: lo sube RRHH desde Contratación.">Lo sube</th><th>Activo</th>
         </tr></thead>
         <tbody>${rows}</tbody>
       </table>
@@ -63,7 +73,7 @@ export async function renderChecklistDocumentos(container) {
     const nombre = container.querySelector('#nc-nombre').value.trim();
     if (!codigo || !nombre) { Toast.warning('Faltan datos', 'Completa código y nombre.'); return; }
     try {
-      await Data.crearChecklistItem({ codigo, nombre, orden: (items.length + 1) * 10 });
+      await Data.crearChecklistItem({ codigo, nombre, orden: (items.length + 1) * 10, carga: 'obra' });
       Toast.success('Documento agregado', '');
       renderChecklistDocumentos(container);
     } catch (e) {
@@ -73,7 +83,7 @@ export async function renderChecklistDocumentos(container) {
   });
 
   container.querySelectorAll('.k-input').forEach(el => {
-    const ev = el.type === 'text' ? 'blur' : 'change';
+    const ev = el.type === 'text' ? 'blur' : 'change'; // checkbox y select: change
     el.addEventListener(ev, async () => {
       const tr = el.closest('tr');
       const id = tr.dataset.id;

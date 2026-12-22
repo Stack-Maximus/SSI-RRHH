@@ -2643,3 +2643,59 @@ final, y en los centros de oficina Franklin figuraba como "administrador de obra
 - Probado con el arnés (Playwright) y 14 registros de ejemplo de los 7 tipos: lista y filtros, "Ver" y volver, PDF
   individual, zip completo (7 carpetas, 14 PDF válidos, nombres con tilde en UTF-8) y zip filtrado (solo aprobadas);
   escritorio y celular (la tabla se desplaza dentro de su recuadro), sin errores de consola. `vite build` OK.
+
+## 48. Categorías y filtros, motivo de rechazo, documentos desde la obra y Reclutamiento separado (dic. 2026)
+
+- Pedido de RRHH (5 puntos): categorizar y filtrar solicitudes (tipo, estado, centro de costo, fechas); que la obra
+  cargue la documentación del candidato ligada al Checklist; separar Reclutamiento de Contratación con SLA propios;
+  comentario obligatorio al rechazar; Excel según los filtros. Respuestas: **motivo obligatorio** (sin acción
+  "Observar"); la obra sube **lo que marque el Checklist**; SLA de Contratación **desde que se elige al candidato**
+  (o desde la aprobación si es directa); filtros solo en **Solicitudes e Historial**. Muestra validada ("Sí, aplícalo").
+- **Migración 0037** (`0037_motivo_rechazo_y_documentos_obra.sql`, idempotente; hay que correrla en el SQL Editor):
+  - Trigger `trg_exigir_motivo_rechazo` (BEFORE UPDATE en aprobaciones): pasar a 'rechazado' sin comentario da error
+    "Para rechazar la solicitud debes escribir el motivo." y recorta espacios. No toca rechazos antiguos.
+  - `documentos_checklist.carga` ('obra' | 'rrhh', check). La primera vez queda todo en 'obra' salvo
+    `contrato_trabajo` y `anexo_contrato`. Ítem nuevo opcional `curriculum_vitae` ("Currículum vitae (CV)", obra,
+    no obligatorio, sin SST) si no existía.
+  - Funciones SECURITY DEFINER: `soy_solicitante_contratacion`, `obra_puede_ver_documento` (solo ítems 'obra'),
+    `obra_puede_cargar` (además: contratación en_proceso/documentos_completos, SST sin autorizar, ítem activo) y
+    `obra_ruta_documento(name, para_subir)` (lee `{contratacion}/{item}/archivo` del Storage; ruta mal formada = false).
+  - Políticas para el solicitante: ve las contrataciones de sus solicitudes y qué documentos hay; INSERT/UPDATE de
+    documentos 'obra' con `subido_por = auth.uid()`; Storage: sube y descarga solo archivos de ítems 'obra' (el
+    contrato no lo ve); lee los rechazos de homologación SST (motivo y documentos marcados) de sus solicitudes.
+  - RPC `obra_actualizar_candidato(contratacion, rut, email, telefono)`: la obra no tiene UPDATE directo; valida
+    dueño, estado y correo; guarda el correo en minúscula. Solo `authenticated`.
+  - Probada en Postgres local con usuarios simulados: rechazo sin motivo falla y con motivo pasa; la obra ve solo lo
+    suyo, sube y reemplaza su cédula, no puede subir el contrato ni en otra contratación ni con `subido_por` ajeno ni
+    con ruta inventada; después de que SST autoriza ya no puede subir; RRHH sigue con todo; anon no ejecuta la RPC.
+- **Rechazo con motivo** (`bandeja.js` + `Confirm.pedirTexto` en ui/toast.js): Rechazar abre un cuadro con texto
+  obligatorio. El motivo se ve en Mis solicitudes (línea roja bajo la fila y bloque "Motivo del rechazo" en el detalle),
+  en Solicitudes/Historial (con el nombre de quien rechazó) y en el comprobante (ficha "Motivo del rechazo · Aprobador
+  N (nombre)" dentro del Detalle del registro, `sgc-documentos.js`). El correo ya lo traía. Para que el PDF adjunto
+  del correo también lo muestre hay que redesplegar la función Notificar (comparte sgc-documentos.js).
+- **Solicitudes / Historial** (`solicitudes.js`): tarjetas por tipo (Todas, Ingreso, Traslado, Aumento de sueldo,
+  Cambio de cargo, Cambio de turno, Renovación, Desvinculación) con total y desglose pendientes/aprobadas/rechazadas
+  según los demás filtros; clic = filtrar por ese tipo. Filtros: estado, centro de costo (origen o destino), desde,
+  hasta, búsqueda (N°, folio, solicitante, trabajador) y Limpiar; se conservan al volver de un comprobante. **Exportar
+  Excel** y **Exportar PDF** traen solo lo filtrado (antes, siempre todo); el Excel suma la columna "Motivo del rechazo"
+  y su nombre lleva el tipo si hay uno elegido. En el celular las tarjetas son una franja que se desliza de lado.
+- **Documentos de tus candidatos** (`ui/documentos-obra.js`, en Mis solicitudes): por cada contratación en proceso de
+  una solicitud de ingreso propia, avance de obligatorios, "Te faltan N", RUT (valida dígito verificador y lo deja con
+  puntos y guion), correo y teléfono, y el checklist: ítems de la obra con Subir/Reemplazar/ver archivo; ítems de RRHH
+  solo como estado; aviso de la última observación de SST con los documentos marcados ("SST pide revisar"). Con SST
+  autorizado queda de solo lectura. Si la 0037 no está corrida, el panel simplemente no aparece.
+- **Checklist documentos**: columna "Lo sube" (Obra/RRHH). Los documentos nuevos se crean como de la obra.
+  **Contratación > detalle**: muestra quién subió cada documento y la etiqueta "Lo sube la obra".
+- **Reclutamiento y Contratación separados**: `contrataciones.js` pinta dos vistas (`renderReclutamiento` /
+  `renderContrataciones`). Reclutamiento: procesos, envío de CV, plazo 6 días hábiles por tanda; solo solicitudes con
+  proceso o vacantes libres. Contratación: contrataciones (directas o del candidato elegido), checklist y cierre.
+  Arriba de cada una, un resumen por etapa. Nueva vista **SLA Reclutamiento** (`dashboard-reclutamiento.js`): KPIs,
+  tandas por centro, tiempos por integrante de RRHH, detalle por tanda y Excel propio. **SLA Contratación** queda sin
+  la tabla ni la hoja de reclutamiento (mide 3 días desde la elección o la aprobación hasta subir el contrato).
+  Menús de RRHH y Administrador e Inicio (segmento RRHH) con Reclutamiento y SLA Reclutamiento.
+- Se respetaron los cambios del 21-dic hechos en la carpeta (botones "Iniciar contratación/reclutamiento", "Guardar"
+  del correo y exportar del maestro en amarillo); los botones nuevos de exportar y "Guardar datos" también van en
+  amarillo.
+- Inspección (`14_inspeccion_scripts.sql`): agregadas las funciones, políticas, columna y trigger de la 0037.
+- Probado con el arnés (Playwright, datos ficticios): todas las vistas en escritorio y celular sin errores ni
+  desborde; descargas de Excel/PDF filtrados y de los dos SLA. `vite build` OK.

@@ -14,8 +14,9 @@
  * Mientras el solicitante revisa una tanda el reloj de RRHH no corre (no es
  * tiempo de RRHH); al elegir un candidato el proceso termina.
  *
- * Lo usan el dashboard "SLA Contratación" (tabla de ciclos) y la tarjeta
- * del proceso en Contratación (plazo de la tanda vigente).
+ * Lo usan el dashboard "SLA Reclutamiento" (dic. 2026; antes era una tabla
+ * dentro de "SLA Contratación") y la tarjeta del proceso en Reclutamiento
+ * (plazo de la tanda vigente).
  */
 
 import { diasHabilesEntre } from '../utils/dias-habiles.js';

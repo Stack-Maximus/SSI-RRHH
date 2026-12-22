@@ -102,6 +102,16 @@ export function documentoComprobante(data, ref, hoy = new Date()) {
     detalle.push({ etiqueta: k, valor, icono: iconoParaCampo(k), ancho: LARGOS.test(k) ? 'completo' : undefined });
   }
   if (sol.motivo) detalle.push({ etiqueta: 'Motivo', valor: String(sol.motivo), icono: 'message-square', ancho: 'completo' });
+  // Dic. 2026 (migración 0037): el motivo del rechazo es obligatorio y va en
+  // el comprobante, para que la obra sepa qué corregir.
+  aprs.filter((a) => a.decision === 'rechazado').sort((a, b) => a.orden - b.orden).forEach((a) => {
+    detalle.push({
+      etiqueta: `Motivo del rechazo · Aprobador ${a.orden} (${pmap.get(a.aprobador_id)?.nombre ?? '—'})`,
+      valor: String(a.comentario ?? '').trim() || 'No se registró motivo.',
+      icono: 'message-square',
+      ancho: 'completo',
+    });
+  });
   // ordena: primero las fichas cortas (de a dos), al final las de texto largo
   const cortas = detalle.filter((c) => c.ancho !== 'completo');
   const largas = detalle.filter((c) => c.ancho === 'completo');
@@ -142,6 +152,7 @@ export function documentoComprobante(data, ref, hoy = new Date()) {
     ],
   };
 }
+
 
 /**
  * Maestro de solicitudes. filas = [{ folio, codigo, tipo, estado,

@@ -3,6 +3,7 @@
  * Exporta:
  *   - Toast (success/error/warning/info) · notificaciones efímeras
  *   - Confirm.ask({title, text, variant, ...}) · diálogo modal de confirmación
+ *   - Confirm.pedirTexto({title, label, ...}) · diálogo con texto obligatorio
  */
 
 import Swal from 'sweetalert2';
@@ -47,5 +48,31 @@ export const Confirm = {
       reverseButtons: true
     });
     return result.isConfirmed;
+  },
+
+  /**
+   * Diálogo con un texto OBLIGATORIO (dic. 2026: motivo al rechazar).
+   * Retorna Promise<string|null>: el texto escrito, o null si canceló.
+   */
+  async pedirTexto({ title, text = '', label = '', placeholder = '', variant = 'danger', confirmText = 'Continuar', cancelText = 'Cancelar', requiredMsg = 'Escribe el motivo para continuar.', maxLength = 1000 }) {
+    const colors = { primary: '#FFC300', danger: '#dc2626', success: '#16a34a' };
+    const result = await Swal.fire({
+      title,
+      text,
+      icon: 'warning',
+      input: 'textarea',
+      inputLabel: label,
+      inputPlaceholder: placeholder,
+      inputAttributes: { maxlength: String(maxLength), 'aria-label': label || title },
+      inputValidator: (v) => (!v || !v.trim() ? requiredMsg : undefined),
+      showCancelButton: true,
+      confirmButtonText: confirmText,
+      cancelButtonText: cancelText,
+      confirmButtonColor: colors[variant] || colors.danger,
+      cancelButtonColor: '#6b7280',
+      customClass: variant === 'primary' ? { confirmButton: 'swal-btn-amarillo' } : undefined,
+      reverseButtons: true
+    });
+    return result.isConfirmed ? String(result.value).trim() : null;
   }
 };

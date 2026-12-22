@@ -225,3 +225,93 @@ tr.row-inactivo { opacity: .5; }
 .cv-docs { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; }
 .cv-docs .link-btn { overflow-wrap: anywhere; text-align: left; }
 .cv-en-detalle .cv-docs { justify-content: flex-end; margin-top: 0; }
+
+/* =====================================================================
+   Solicitudes / Historial · categorías por tipo y filtros (dic. 2026)
+   Los filtros reutilizan .reg-filtros/.reg-campos de registros.css.
+   ===================================================================== */
+.cat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.cat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg, 12px);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+  transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+.cat-card:hover { border-color: var(--accent); box-shadow: 0 4px 14px rgba(15, 23, 42, .08); transform: translateY(-1px); }
+.cat-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cat-card.activa {
+  border-color: var(--amarillo, #FFC300);
+  background: linear-gradient(180deg, rgba(255, 195, 0, .16), rgba(255, 195, 0, .05)), var(--surface);
+  box-shadow: inset 0 0 0 1px var(--amarillo, #FFC300);
+}
+.cat-card.vacia { opacity: .55; }
+.cat-top { display: flex; align-items: center; justify-content: space-between; }
+.cat-ico { font-size: 20px; line-height: 1; }
+.cat-total { font-size: 22px; font-weight: 800; line-height: 1; color: var(--text); }
+.cat-nombre { font-size: 13.5px; font-weight: 700; }
+.cat-estados { display: flex; flex-wrap: wrap; gap: 4px; }
+.cat-e {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.cat-e.pend { background: #fef3c7; color: #92400e; }
+.cat-e.apr  { background: #dcfce7; color: #166534; }
+.cat-e.rech { background: #fee2e2; color: #991b1b; }
+
+.sol-filtros .reg-campos { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.sol-limpiar { justify-content: flex-end; }
+.sol-limpiar .link-btn { padding: 8px 0; text-align: left; }
+
+/* Motivo del rechazo (obligatorio desde la migración 0037) */
+.sol-rechazo {
+  border-left: 3px solid #dc2626;
+  background: #fef2f2;
+  border-radius: 0 var(--r) var(--r) 0;
+  padding: 8px 12px;
+  margin: 0 0 10px;
+}
+.sol-rechazo-tit { font-size: 12px; font-weight: 700; color: #991b1b; margin-bottom: 2px; }
+.sol-rechazo-txt { font-size: 13.5px; color: var(--text); white-space: pre-wrap; }
+.fila-motivo-rechazo {
+  margin-top: 3px;
+  font-size: 12.5px;
+  color: #b91c1c;
+  font-style: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+@media (max-width: 720px) {
+  /* En celular: una franja que se desliza de lado, con tarjetas compactas */
+  .cat-grid {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    padding-bottom: 4px;
+    margin-left: -2px;
+  }
+  .cat-card { flex: 0 0 136px; padding: 10px 12px; gap: 4px; scroll-snap-align: start; }
+  .cat-total { font-size: 19px; }
+  .cat-ico { font-size: 17px; }
+  .sol-filtros .reg-campos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

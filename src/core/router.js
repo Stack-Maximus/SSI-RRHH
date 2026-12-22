@@ -20,10 +20,11 @@ import { renderCargos } from '../views/cargos.js';
 import { renderSolicitudes, renderHistorial } from '../views/solicitudes.js';
 import { renderDashboard } from '../views/dashboard.js';
 import { renderTrabajadores } from '../views/trabajadores.js';
-import { renderContrataciones } from '../views/contrataciones.js';
+import { renderContrataciones, renderReclutamiento } from '../views/contrataciones.js';
 import { renderHomologacion } from '../views/homologacion.js';
 import { renderChecklistDocumentos } from '../views/checklist-documentos.js';
 import { renderDashboardRRHH } from '../views/dashboard-rrhh.js';
+import { renderDashboardReclutamiento } from '../views/dashboard-reclutamiento.js';
 import { renderDashboardPrevencion } from '../views/dashboard-prevencion.js';
 import { renderAprobacionesPendientes } from '../views/aprobaciones-pendientes.js';
 import { renderRegistros } from '../views/registros.js';
@@ -37,9 +38,11 @@ const VIEWS = {
   'solicitudes':          renderSolicitudes,
   'historial':            renderHistorial,
   'aprobaciones-pendientes': renderAprobacionesPendientes,
+  'reclutamiento':        renderReclutamiento,
   'contrataciones':       renderContrataciones,
   'homologacion':         renderHomologacion,
   'checklist-documentos': renderChecklistDocumentos,
+  'dashboard-reclutamiento': renderDashboardReclutamiento,
   'dashboard-rrhh':       renderDashboardRRHH,
   'dashboard-prevencion': renderDashboardPrevencion,
   'usuarios':             renderUsuarios,
@@ -58,9 +61,11 @@ const TITLES = {
   'solicitudes':          ['Solicitudes', 'Todas las solicitudes'],
   'historial':            ['Historial', 'Solicitudes finalizadas'],
   'aprobaciones-pendientes': ['Aprobaciones pendientes', 'Quién tiene solicitudes por aprobar y hace cuánto · recordatorios'],
-  'contrataciones':       ['Contratación', 'Ingresos aprobados en proceso de contratación'],
+  'reclutamiento':        ['Reclutamiento', 'Envío de CV · meta: 6 días hábiles'],
+  'contrataciones':       ['Contratación', 'Hasta el contrato · meta: 3 días hábiles'],
   'homologacion':         ['Homologación SST', 'Documentos de contratación para homologar ante el cliente'],
   'checklist-documentos': ['Checklist de documentos', 'Catálogo de documentos del proceso de contratación'],
+  'dashboard-reclutamiento': ['SLA Reclutamiento', 'Envío de CV · meta: 6 días hábiles'],
   'dashboard-rrhh':       ['SLA Contratación', 'Tiempos de armado de contrato · meta: 3 días hábiles'],
   'dashboard-prevencion': ['SLA Homologación', 'Tiempos de homologación SST · meta: 9 días hábiles'],
   'usuarios':             ['Usuarios', 'Gestión de cuentas y roles'],

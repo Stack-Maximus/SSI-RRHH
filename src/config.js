@@ -11,11 +11,12 @@
 export const ROLES = {
   solicitante:    { menu: ['inicio', 'nueva-solicitud', 'mis-solicitudes'] },
   aprobador:      { menu: ['inicio', 'bandeja'] },
-  rrhh:           { menu: ['inicio', 'solicitudes', 'historial', 'aprobaciones-pendientes', 'contrataciones', 'dashboard-rrhh'] },
+  rrhh:           { menu: ['inicio', 'solicitudes', 'historial', 'aprobaciones-pendientes', 'reclutamiento', 'contrataciones',
+                            'dashboard-reclutamiento', 'dashboard-rrhh'] },
   prevencionista: { menu: ['inicio', 'homologacion', 'dashboard-prevencion'] },
   admin:          { menu: ['inicio', 'nueva-solicitud', 'mis-solicitudes', 'bandeja',
-                            'solicitudes', 'historial', 'aprobaciones-pendientes', 'contrataciones', 'homologacion', 'checklist-documentos',
-                            'dashboard-rrhh', 'dashboard-prevencion',
+                            'solicitudes', 'historial', 'aprobaciones-pendientes', 'reclutamiento', 'contrataciones', 'homologacion', 'checklist-documentos',
+                            'dashboard-reclutamiento', 'dashboard-rrhh', 'dashboard-prevencion',
                             'usuarios', 'centros-costo', 'cargos', 'trabajadores', 'kpis', 'registros'] }
 };
 
@@ -54,6 +55,9 @@ export const NAV_META = {
   'cargos':               { icon: '\u{1F9F0}', label: 'Cargos' },
   'trabajadores':         { icon: '\u{1F477}', label: 'Trabajadores' },
   'kpis':                 { icon: '\u{1F4CA}', label: 'Dashboard' },
+  // dic. 2026: Reclutamiento y Contratación separados, cada uno con su SLA
+  'reclutamiento':        { icon: '\u{1F9D1}‍\u{1F4BC}', label: 'Reclutamiento' },
+  'dashboard-reclutamiento': { icon: '\u{1F50E}', label: 'SLA Reclutamiento' },
   'dashboard-rrhh':       { icon: '⏱️', label: 'SLA Contratación' },
   'dashboard-prevencion': { icon: '\u{1F6E1}️', label: 'SLA Homologación' },
   // dic. 2026: comprobantes de todas las solicitudes, 1 a 1 o en zip (solo admin)

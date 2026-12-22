@@ -3,7 +3,7 @@
 --
 -- ¿Me falta correr algún script? Revisa la base contra el repositorio:
 --
---  MIGRACIONES 0001 a 0031: que estén las tablas, columnas, valores de
+--  MIGRACIONES 0001 a 0037: que estén las tablas, columnas, valores de
 --  enum, restricciones, buckets, funciones, triggers y políticas que crea
 --  cada una. Las FUNCIONES se comparan además con el contenido de su
 --  última versión en el repo: si están pero con una versión anterior,
@@ -154,7 +154,23 @@ insert into _esp (migracion, tipo, objeto, extra) values
   ('0035', 'función', 'crear_solicitud_cambio', '750342f310259c9210ec6b6c43e99dc5|p_tipo,p_trabajador_id,p_detalle'),
   ('0035', 'función', 'proteger_gerente_general', 'ac88c882acf5d22a4ca01c21e6ee4a2a|'),
   ('0035', 'trigger', 'public.perfiles.trg_proteger_gerente_general', ''),
-  ('0036', 'función', 'agregar_aprobadores', '7200887bd57c050c3b9ee25a61d7d138|p_solicitud_id');
+  ('0036', 'función', 'agregar_aprobadores', '7200887bd57c050c3b9ee25a61d7d138|p_solicitud_id'),
+  ('0037', 'columna', 'documentos_checklist.carga', ''),
+  ('0037', 'función', 'exigir_motivo_rechazo', 'cf93df91d257bc0ac3c3a99445c077d8|'),
+  ('0037', 'función', 'obra_actualizar_candidato', '5cb9a65dd58ca702a04c7c24f50b27a1|p_contratacion_id,p_rut,p_email,p_telefono'),
+  ('0037', 'función', 'obra_puede_cargar', 'e59431fa233833279dadd5a2ab2a2292|p_contratacion_id,p_item_id'),
+  ('0037', 'función', 'obra_puede_ver_documento', 'bd1382f0ea0797a0b377b3653beeedbb|p_contratacion_id,p_item_id'),
+  ('0037', 'función', 'obra_ruta_documento', '6e918b1ae698cb4055e0be87545a3329|p_name,p_para_subir'),
+  ('0037', 'función', 'soy_solicitante_contratacion', '11b374c08fa01a006f5b3b2ff32954ee|p_contratacion_id'),
+  ('0037', 'política', 'public.contrataciones.contrataciones_solicitante_select', ''),
+  ('0037', 'política', 'public.documentos_contratacion.documentos_contratacion_obra_insert', ''),
+  ('0037', 'política', 'public.documentos_contratacion.documentos_contratacion_obra_update', ''),
+  ('0037', 'política', 'public.documentos_contratacion.documentos_contratacion_solicitante_select', ''),
+  ('0037', 'política', 'public.homologacion_rechazo_documentos.homologacion_rechazo_documentos_solicitante_select', ''),
+  ('0037', 'política', 'public.homologacion_rechazos.homologacion_rechazos_solicitante_select', ''),
+  ('0037', 'política', 'storage.objects.storage_contratacion_obra_insert', ''),
+  ('0037', 'política', 'storage.objects.storage_contratacion_obra_select', ''),
+  ('0037', 'trigger', 'public.aprobaciones.trg_exigir_motivo_rechazo', '');
 
 create temp table if not exists _migs (migracion text);
 truncate _migs;
@@ -194,7 +210,8 @@ insert into _migs values
   ('0033'),
   ('0034'),
   ('0035'),
-  ('0036');
+  ('0036'),
+  ('0037');
 
 create temp table if not exists _rev (migracion text, tipo text, objeto text, estado text);
 truncate _rev;

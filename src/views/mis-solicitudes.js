@@ -7,13 +7,14 @@ import { state } from '../core/state.js';
 import { Data } from '../db/data.js';
 import { Toast, Confirm } from '../ui/toast.js';
 import { escapeHtml } from '../ui/utils.js';
-import { estadoBadge, decisionBadge, tipoLabel, fechaCorta, resumen, detalleHtml, etiquetaEtapa } from '../ui/solicitud-format.js';
+import { estadoBadge, decisionBadge, tipoLabel, fechaCorta, resumen, detalleHtml, etiquetaEtapa, motivoRechazoHtml, motivoRechazoCorto } from '../ui/solicitud-format.js';
 import { tablaFilas, fila, wireFilas } from '../ui/filas.js';
 import { nombreCandidatoRecl } from '../ui/contratacion-format.js';
 import { movimientoLabel, nombreCentroAmable, nombreAmable } from '../../supabase/functions/_shared/nombres-amables.js';
 import { renderComprobante } from './comprobante.js';
 import { TIPOS_SOLICITUD_POR_ROL, TIPO_SOLICITUD_META } from '../config.js';
 import { aprobacionesEnTurno, esperaDesde, esperaBadge, recordar } from '../ui/aprobacion-turno.js';
+import { montarDocumentosObra } from '../ui/documentos-obra.js';
 
 // Tipos que todavía tienen formulario en "Nueva solicitud" (Bono se quitó en
 // oct. 2026): solo esos muestran el botón Editar.
@@ -72,18 +73,20 @@ export async function renderMisSolicitudes(container) {
     ).join('');
     const aprobadas = aprs.filter(a => a.decision === 'aprobado').length;
     const turno = [...enTurno][0];
+    const motivoCorto = motivoRechazoCorto(s);
     return fila({
       id: s.id,
       codigo: escapeHtml(s.codigo || '—'),
       tipo: tipoLabel(s.tipo),
       descripcion: resumen(s, centrosMap, trabMap),
-      sub: `Creada el ${fechaCorta(s.created_at)}`,
+      sub: `Creada el ${fechaCorta(s.created_at)}${motivoCorto ? `<div class="fila-motivo-rechazo">✖ ${escapeHtml(motivoCorto)}</div>` : ''}`,
       estado: `${estadoBadge(s.estado)}${aprs.length ? `<span>${aprobadas}/${aprs.length} aprobación(es)</span>` : ''}${turno ? esperaBadge(esperaDesde(s, turno)) : ''}`,
       acciones: `
         ${enTurno.size ? `<button class="link-btn btn-recordar" data-recordar="${s.id}" title="Le enviamos un correo al aprobador al que le toca decidir">🔔 Recordar</button>` : ''}
         ${puedeEditar(s) ? `<button class="link-btn" data-editar="${s.id}">✏️ Editar</button>` : ''}
         <button class="link-btn" data-comprobante="${s.id}">📄 Comprobante</button>`,
       detalle: `
+        ${motivoRechazoHtml(s)}
         <div class="sol-steps">${steps || '<span class="muted">Sin aprobadores asignados</span>'}</div>
         ${detalleHtml(s)}`
     });
@@ -91,6 +94,7 @@ export async function renderMisSolicitudes(container) {
 
   container.innerHTML = `
     ${panelCandidatos}
+    <div id="docs-obra-slot"></div>
     <div class="sol-toolbar">
       <span class="muted">${sols.length} solicitud(es)</span>
       <button class="btn btn-primary" id="ir-nueva">Nueva solicitud</button>
@@ -110,6 +114,8 @@ export async function renderMisSolicitudes(container) {
   });
 
   wireReclutamiento(container, reclutPendientes);
+  // Dic. 2026: documentos del candidato que sube la obra (se carga aparte)
+  montarDocumentosObra(container.querySelector('#docs-obra-slot'), { sols, centrosMap });
 }
 
 /**

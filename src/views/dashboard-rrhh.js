@@ -18,11 +18,12 @@
  *
  * Reclutamiento y selección (oct. 2026): tiene su propia meta, 6 días
  * hábiles por tanda para enviar candidatos, que se reinicia con cada
- * rechazo total (ver ui/reclutamiento-sla.js) -- va en una tabla aparte.
- * Por eso, en ingreso, una contratación que salió de un reclutamiento mide
- * los 3 días del contrato desde que el solicitante ELIGIÓ al candidato (no
- * desde la aprobación), y las vacantes con un reclutamiento en curso no
- * cuentan como "sin iniciar".
+ * rechazo total (ver ui/reclutamiento-sla.js). Dic. 2026: se mide en su
+ * propia vista, "SLA Reclutamiento" (dashboard-reclutamiento.js). Acá, en
+ * ingreso, una contratación que salió de un reclutamiento mide los 3 días
+ * del contrato desde que el solicitante ELIGIÓ al candidato (no desde la
+ * aprobación), y las vacantes con un reclutamiento en curso no cuentan como
+ * "sin iniciar".
  */
 
 import { Data } from '../db/data.js';
@@ -33,7 +34,6 @@ import { diasHabilesEntre } from '../utils/dias-habiles.js';
 import { pct, barras, slaBadge, prioridadFila, fechaAprobacionCompleta, agregarPorClave } from '../ui/sla-format.js';
 import { progresoDocumentosTraslado } from '../ui/traslado-format.js';
 import { TIPOS_SOLICITUD_SIN_DOCUMENTO, DIAS_HABILES_PROCESO_RRHH } from '../config.js';
-import { ciclosReclutamiento, resumenReclutamiento, SLA_RECLUTAMIENTO } from '../ui/reclutamiento-sla.js';
 import { canalLabel, tipoTrabajadorLabel } from '../ui/contratacion-format.js';
 import { ESTADO_CONTRATACION_LABELS, TIPO_SOLICITUD_META } from '../config.js';
 import { nombreAmable } from '../../supabase/functions/_shared/nombres-amables.js';
@@ -158,26 +158,9 @@ export async function renderDashboardRRHH(container) {
     return;
   }
 
-  // ---- Reclutamiento y selección: 1 fila por ciclo (tanda) de búsqueda ----
-  const solIngresoMap = new Map(solPorTipo.get('ingreso').map(s => [s.id, s]));
-  const filasRecl = [];
-  [...reclutMap.values()].flat().forEach(r => {
-    const s = solIngresoMap.get(r.solicitud_id);
-    const cands = candMap.get(r.id) || [];
-    const res = resumenReclutamiento(r, cands, ahora);
-    ciclosReclutamiento(r, cands, ahora).forEach(c => {
-      if (r.creado_por) responsableIds.add(r.creado_por);
-      filasRecl.push({
-        ...c,
-        folio: s?.folio || s?.codigo || '—',
-        cargo: s?.detalle?.cargo || '—',
-        centro: centrosMap.get(s?.centro_origen_id)?.nombre || '—',
-        etapa: c.finalizado ? `Tanda ${c.tanda} enviada` : res.etapa,
-        responsableId: r.creado_por || null,
-        sol: s
-      });
-    });
-  });
+  // Quien creó cada proceso de reclutamiento (el Excel muestra a quién
+  // corresponde la vacante que sigue en reclutamiento)
+  [...reclutMap.values()].flat().forEach(r => r.creado_por && responsableIds.add(r.creado_por));
 
   sols.forEach(s => s.solicitante_id && responsableIds.add(s.solicitante_id));   // solicitantes, para el Excel
   const perfiles = await Data.perfilesPorId([...responsableIds]).catch(() => new Map());
@@ -245,6 +228,7 @@ export async function renderDashboardRRHH(container) {
       <div class="card">
         <h3>¿Qué se mide?</h3>
         <p class="hint">Desde que la solicitud queda totalmente aprobada hasta que RRHH cierra su parte: en <b>ingreso</b> al subir el Contrato de Trabajo (si el candidato salió de un reclutamiento, desde que el solicitante lo eligió), en <b>traslado</b> al completar Contrato + Anexo de Contrato + Cédula, y en el resto de los tipos al marcarla como procesada. Meta: máximo ${SLA_DIAS} días hábiles (no cuenta fines de semana ni feriados de Chile).</p>
+        <p class="hint">El envío de CV (Reclutamiento y selección) tiene su propio plazo y se mide en <a href="#" data-ir="dashboard-reclutamiento">SLA Reclutamiento</a>.</p>
       </div>
     </div>
 
@@ -269,8 +253,6 @@ export async function renderDashboardRRHH(container) {
       </div>
     </div>
 
-    ${tablaReclutamiento(filasRecl, perfiles)}
-
     <div class="card">
       <h3>Detalle por solicitud</h3>
       <div class="table-wrap">
@@ -290,24 +272,25 @@ export async function renderDashboardRRHH(container) {
       </div>
     </div>`;
 
+  container.querySelectorAll('[data-ir]').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); window.Router.go(a.dataset.ir); }));
   container.querySelector('#btn-sla-excel')?.addEventListener('click', (e) => exportarExcel(e.currentTarget, {
-    filas, filasRecl, contrataciones, sols, centrosMap, perfiles, fechasContrato, reclutMap, candMap
+    filas, contrataciones, sols, centrosMap, perfiles, fechasContrato, reclutMap, candMap
   }));
 }
 
 // =====================================================================
 // Exportable (nov. 2026, a pedido: "un exportable en donde poder traer las
 // solicitudes de contrataciones para poder después cotejar"). Excel con el
-// mismo diseño (ui/xlsx-sgc.js), como documento de Control Interno; 3 hojas:
+// mismo diseño (ui/xlsx-sgc.js), como documento de Control Interno; 2 hojas:
 //   1. Contrataciones: una fila por contratación (también las anuladas, para
 //      cotejar) y por vacante sin iniciar, con RUT, canal, estado, fechas y SLA.
 //   2. Detalle SLA: lo mismo que la tabla "Detalle por solicitud" (todos los tipos).
-//   3. Reclutamiento: una fila por tanda.
+// Dic. 2026: la hoja "Reclutamiento" pasó al Excel de SLA Reclutamiento.
 // Usa los datos ya cargados en pantalla (no vuelve a consultar la base).
 // =====================================================================
 const FECHA_CHILE = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago' });
 const dmy = (iso) => (iso ? fechaCorta(iso) : '');
-const textoSla = (dias, finalizado, meta) => {
+export const textoSla = (dias, finalizado, meta) => {
   if (finalizado) return dias <= meta ? 'Cumplió' : 'Fuera de plazo';
   if (dias > meta) return 'Atrasado';
   return dias === meta ? 'Vence hoy' : 'En curso';
@@ -316,7 +299,7 @@ const textoSla = (dias, finalizado, meta) => {
 // Dic. 2026, a pedido: es un registro de CONTROL INTERNO, no del Sistema de
 // Gestión de Calidad -- sin código ni revisión, y el encabezado dice
 // "Control Interno" (sin la sigla SGC).
-function docSla(nombre, fichasExtra, tituloTabla) {
+export function docSla(nombre, fichasExtra, tituloTabla) {
   const fecha = FECHA_CHILE.format(new Date()).split('-').reverse().join('/');
   return {
     encabezado: { titulo: nombre, fecha, sistema: 'CONTROL INTERNO', sigla: '', sinCodificacion: true },
@@ -332,7 +315,7 @@ function docSla(nombre, fichasExtra, tituloTabla) {
   };
 }
 
-async function exportarExcel(btn, { filas, filasRecl, contrataciones, sols, centrosMap, perfiles, fechasContrato, reclutMap, candMap }) {
+async function exportarExcel(btn, { filas, contrataciones, sols, centrosMap, perfiles, fechasContrato, reclutMap, candMap }) {
   const textoBtn = btn.textContent;
   btn.disabled = true; btn.textContent = 'Generando...';
   try {
@@ -373,7 +356,7 @@ async function exportarExcel(btn, { filas, filasRecl, contrataciones, sols, cent
           d.cargo || '', Number(d.cantidad) || 1, dmy(d.fecha_ingreso), dmy(f.aprobada),
           `Vacante en reclutamiento (${f.pendientes} candidato${f.pendientes === 1 ? '' : 's'} por revisar)`, '',
           canalLabel('reclutamiento_seleccion'), tipoTrabajadorLabel(r.tipo_trabajador), 'En reclutamiento',
-          dmy(r.created_at), '', '', 'Ver hoja Reclutamiento', nombre(r.creado_por), '', ''
+          dmy(r.created_at), '', '', 'En SLA Reclutamiento', nombre(r.creado_por), '', ''
         ];
       }
       return [
@@ -465,37 +448,6 @@ async function exportarExcel(btn, { filas, filasRecl, contrataciones, sols, cent
       vacia: 'No hay solicitudes aprobadas.'
     });
 
-    // ---- Hoja 3: Reclutamiento y selección ----
-    if (filasRecl.length) {
-      const recl = [...filasRecl].sort((a, b) => String(b.folio).localeCompare(String(a.folio)) || a.tanda - b.tanda);
-      await hojaSgc(wb, {
-        nombreHoja: 'Reclutamiento',
-        doc: docSla('SLA de Reclutamiento y selección', [
-          { etiqueta: 'Total de registros', valor: `${recl.length} tanda(s)`, icono: 'database' },
-          { etiqueta: 'Meta', valor: `${SLA_RECLUTAMIENTO} días hábiles por tanda`, icono: 'timer' },
-        ], 'Tandas de candidatos'),
-        columnas: [
-          { titulo: 'N°', px: 46, alinear: 'centro', estilo: 'numero' },
-          { titulo: 'Folio', icono: 'hash', px: 130, estilo: 'fuerte' },
-          { titulo: 'N° de solicitud', icono: 'clipboard-list', px: 140, estilo: 'normal' },
-          { titulo: 'Cargo', icono: 'briefcase', px: 200, estilo: 'normal' },
-          { titulo: 'Código CC', icono: 'hash', px: 85, alinear: 'centro', estilo: 'normal' },
-          { titulo: 'Centro de costo', icono: 'building-2', px: 220, estilo: 'normal' },
-          { titulo: 'Tanda', icono: 'layers', px: 70, alinear: 'centro', estilo: 'normal' },
-          { titulo: 'Responsable RRHH', icono: 'user-check', px: 160, estilo: 'normal' },
-          { titulo: 'Inicio', icono: 'calendar-clock', px: 105, alinear: 'centro', estilo: 'normal' },
-          { titulo: 'Envío', icono: 'calendar-days', px: 105, alinear: 'centro', estilo: 'normal' },
-          { titulo: 'Días hábiles', icono: 'timer', px: 90, alinear: 'centro', estilo: 'normal' },
-          { titulo: 'Estado', icono: 'circle-check', px: 190, estilo: 'normal' },
-          { titulo: 'SLA', icono: 'badge-check', px: 130, estilo: 'pildora' },
-        ],
-        filas: recl.map((f, i) => [
-          i + 1, f.sol?.folio || '', f.sol?.codigo || '', f.cargo, ccCodigo(f.sol), ccNombre(f.sol), f.tanda,
-          nombre(f.responsableId), dmy(f.inicio), dmy(f.fin), f.dias, f.etapa, textoSla(f.dias, f.finalizado, SLA_RECLUTAMIENTO)
-        ]),
-      });
-    }
-
     await descargarLibroSgc(wb, `SLA_Contratacion_${FECHA_CHILE.format(new Date())}.xlsx`);
     Toast.success('Excel descargado', `${filasContr.length} contratación(es) y ${detalle.length} registro(s) de SLA.`);
   } catch (e) {
@@ -504,47 +456,4 @@ async function exportarExcel(btn, { filas, filasRecl, contrataciones, sols, cent
   } finally {
     btn.disabled = false; btn.textContent = textoBtn;
   }
-}
-
-/** Tabla de ciclos de Reclutamiento y selección (meta: SLA_RECLUTAMIENTO días hábiles por tanda). */
-function tablaReclutamiento(filas, perfiles) {
-  if (!filas.length) return '';
-  const enCurso = filas.filter(f => !f.finalizado);
-  const atrasados = enCurso.filter(f => f.dias > SLA_RECLUTAMIENTO);
-  const cerrados = filas.filter(f => f.finalizado);
-  const cumplidos = cerrados.filter(f => f.dias <= SLA_RECLUTAMIENTO);
-  const promedio = cerrados.length
-    ? Math.round((cerrados.reduce((a, f) => a + f.dias, 0) / cerrados.length) * 10) / 10
-    : null;
-  const ordenadas = [...filas].sort((a, b) => {
-    const pa = prioridadFila(a, SLA_RECLUTAMIENTO), pb = prioridadFila(b, SLA_RECLUTAMIENTO);
-    return pa !== pb ? pa - pb : b.dias - a.dias;
-  });
-  return `
-    <div class="card">
-      <h3>Reclutamiento y selección <span class="muted">· ${filas.length} tanda(s)</span></h3>
-      <p class="hint">Desde que RRHH crea el proceso (o desde que el solicitante rechaza a todos los candidatos de una tanda) hasta que RRHH envía la tanda siguiente. Meta: máximo ${SLA_RECLUTAMIENTO} días hábiles por tanda; el plazo se reinicia con cada rechazo total. Mientras el solicitante revisa candidatos, el reloj de RRHH no corre.</p>
-      <div class="kpi-grid">
-        <div class="kpi-card"><div class="kpi-label">Buscando ahora</div><div class="kpi-value">${enCurso.length}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Atrasadas</div><div class="kpi-value">${atrasados.length}</div><div class="kpi-meta">más de ${SLA_RECLUTAMIENTO} días hábiles</div></div>
-        <div class="kpi-card"><div class="kpi-label">Cumplimiento</div><div class="kpi-value">${cerrados.length ? pct(cumplidos.length, cerrados.length) + '%' : '—'}</div><div class="kpi-meta">sobre ${cerrados.length} tanda(s) enviada(s)</div></div>
-        <div class="kpi-card"><div class="kpi-label">Promedio días hábiles</div><div class="kpi-value">${promedio != null ? promedio : '—'}</div><div class="kpi-meta">meta: ${SLA_RECLUTAMIENTO} días hábiles</div></div>
-      </div>
-      <div class="table-wrap">
-        <table class="data-table">
-          <thead><tr><th>Solicitud</th><th>Cargo</th><th>Centro de costo</th><th>Tanda</th><th>Responsable</th><th>Inicio</th><th>Estado</th><th>SLA</th></tr></thead>
-          <tbody>${ordenadas.map(f => `
-            <tr>
-              <td>${escapeHtml(f.folio)}</td>
-              <td>${escapeHtml(f.cargo)}</td>
-              <td>${escapeHtml(f.centro)}</td>
-              <td>${f.tanda}${f.tanda > 1 ? ' <span class="muted">(reinicio)</span>' : ''}</td>
-              <td>${escapeHtml(f.responsableId ? (perfiles.get(f.responsableId)?.nombre || '—') : '—')}</td>
-              <td>${fechaCorta(f.inicio)}</td>
-              <td>${escapeHtml(f.etapa)}</td>
-              <td>${slaBadge(f.dias, f.finalizado, SLA_RECLUTAMIENTO)}</td>
-            </tr>`).join('')}</tbody>
-        </table>
-      </div>
-    </div>`;
 }

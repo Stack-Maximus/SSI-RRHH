@@ -42,6 +42,32 @@ export function decisionBadge(decision) {
   return `<span class="badge ${cls}">${label}</span>`;
 }
 
+/**
+ * Motivo(s) de rechazo de los aprobadores (dic. 2026: obligatorio desde la
+ * migración 0037). Bloque para el detalle de la fila. perfiles (opcional):
+ * Map id -> {nombre} para mostrar quién rechazó; sin él, "Aprobador N".
+ */
+export function motivoRechazoHtml(sol, perfiles = null) {
+  const rech = (sol.aprobaciones || []).filter(a => a.decision === 'rechazado');
+  if (!rech.length) return '';
+  return rech.map(a => {
+    const quien = perfiles?.get(a.aprobador_id)?.nombre || etiquetaEtapa(a);
+    const texto = (a.comentario || '').trim();
+    return `
+      <div class="sol-rechazo">
+        <div class="sol-rechazo-tit">✖ Motivo del rechazo · ${escapeHtml(quien)}${a.decidido_at ? ' · ' + fechaCorta(a.decidido_at) : ''}</div>
+        <div class="sol-rechazo-txt">${texto ? escapeHtml(texto) : '<span class="muted">No se registró motivo (rechazo anterior a dic. 2026).</span>'}</div>
+      </div>`;
+  }).join('');
+}
+
+/** Primer motivo de rechazo, recortado, para la línea chica de la fila. '' si no hay. */
+export function motivoRechazoCorto(sol, max = 90) {
+  const t = ((sol.aprobaciones || []).find(a => a.decision === 'rechazado' && (a.comentario || '').trim())?.comentario || '').trim();
+  if (!t) return '';
+  return t.length > max ? t.slice(0, max - 1).trimEnd() + '…' : t;
+}
+
 export function tipoLabel(tipo) {
   const m = TIPO_SOLICITUD_META[tipo];
   return m ? `${m.icon} ${m.label}` : (tipo || '—');

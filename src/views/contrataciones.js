@@ -3,6 +3,14 @@
  * de ingreso queda APROBADA. Desde acá se inicia la contratación de cada
  * persona (canal + tipo de trabajador, editable), se hace seguimiento del
  * checklist de documentos y se marca como contratado al cerrar el proceso.
+ *
+ * Dic. 2026: Reclutamiento y Contratación quedan separados (cada uno con su
+ * menú y su SLA). Este mismo archivo pinta las dos vistas según _modo:
+ *   - 'reclutamiento': procesos de Reclutamiento y selección (envío de CV,
+ *     el solicitante elige). Plazo RRHH: 6 días hábiles por envío.
+ *   - 'contratacion': contrataciones (directas o del candidato elegido),
+ *     checklist y cierre. Plazo RRHH: 3 días hábiles desde que se elige al
+ *     candidato (o desde la aprobación si es directa) hasta subir el contrato.
  */
 
 import { state } from '../core/state.js';
@@ -22,8 +30,14 @@ import { movimientoLabel } from '../../supabase/functions/_shared/nombres-amable
 const CANALES = [['recomendacion', 'Recomendación'], ['reclutamiento_seleccion', 'Reclutamiento y selección']];
 const TIPOS = [['administrativo', 'Administrativo'], ['operativo', 'Operativo']];
 
-export async function renderContrataciones(container) {
-  container.innerHTML = '<div class="view-loading">Cargando contrataciones...</div>';
+let _modo = 'contratacion';
+
+export function renderContrataciones(container) { _modo = 'contratacion'; return cargarVista(container); }
+export function renderReclutamiento(container) { _modo = 'reclutamiento'; return cargarVista(container); }
+
+async function cargarVista(container) {
+  const esRecl = _modo === 'reclutamiento';
+  container.innerHTML = `<div class="view-loading">Cargando ${esRecl ? 'procesos de reclutamiento' : 'contrataciones'}...</div>`;
 
   let solicitudes, contratMap, centros, perfiles, rechazos, reclutMap, candMap;
   try {
@@ -48,24 +62,52 @@ export async function renderContrataciones(container) {
 
   const centrosMap = new Map(centros.map(c => [c.id, c]));
 
-  if (!solicitudes.length) {
+  // Reclutamiento: solo las solicitudes con un proceso o con vacantes libres
+  // para abrir uno. Contratación: todas las de ingreso aprobadas.
+  const visibles = esRecl
+    ? solicitudes.filter(s => (reclutMap.get(s.id) || []).length || vacantesLibres(s, contratMap.get(s.id) || [], reclutMap.get(s.id) || []) > 0)
+    : solicitudes;
+
+  if (!visibles.length) {
     container.innerHTML = `<div class="empty-state">
-      <div class="placeholder-icon">💼</div>
-      <p>Todavía no hay solicitudes de ingreso aprobadas para iniciar contratación.</p>
+      <div class="placeholder-icon">${esRecl ? '🧑‍💼' : '💼'}</div>
+      <p>${esRecl
+        ? 'No hay solicitudes de ingreso con vacantes para reclutar.'
+        : 'Todavía no hay solicitudes de ingreso aprobadas para iniciar contratación.'}</p>
     </div>`;
     return;
   }
 
+  // Resumen de arriba (cuántos hay en cada etapa)
+  const todosRecl = visibles.flatMap(s => reclutMap.get(s.id) || []);
+  const todasContr = visibles.flatMap(s => contratMap.get(s.id) || []).filter(c => c.estado !== 'anulada');
+  const chip = (n, txt, cls = '') => `<span class="etapa-chip ${cls}"><b>${n}</b> ${txt}</span>`;
+  const resumenEtapas = esRecl
+    ? chip(todosRecl.filter(r => r.estado === 'esperando_seleccion' && (candMap.get(r.id) || []).length).length, 'esperando que el solicitante elija', 'warn')
+      + chip(todosRecl.filter(r => r.estado !== 'candidato_elegido' && !(candMap.get(r.id) || []).length).length, 'sin CV enviados', 'pend')
+      + chip(todosRecl.filter(r => r.estado === 'candidato_elegido').length, 'con candidato elegido (pasan a Contratación)', 'ok')
+    : chip(todasContr.filter(c => c.estado === 'en_proceso').length, 'en proceso', 'warn')
+      + chip(todasContr.filter(c => c.estado === 'documentos_completos').length, 'con documentos completos', 'pend')
+      + chip(todasContr.filter(c => c.estado === 'contratado').length, 'contratados', 'ok');
+
   container.innerHTML = `
-    <p class="hint">Cada tarjeta es una solicitud de ingreso aprobada. Inicia una contratación directa por cada
-      persona a contratar, o un proceso de Reclutamiento y selección para que el solicitante elija entre varios
-      candidatos; puedes combinar ambos si la solicitud pide varias vacantes.</p>
+    <div class="card etapas-card">
+    <p class="hint">${esRecl
+      ? `Cada tarjeta es una solicitud de ingreso aprobada. Envía CV para que el solicitante elija; tienes
+         <b>${SLA_RECLUTAMIENTO} días hábiles</b> por envío. Cuando elige a alguien, esa persona pasa a
+         <a href="#" data-ir="contrataciones">Contratación</a>.`
+      : `Cada tarjeta es una solicitud de ingreso aprobada. Inicia la contratación directa de cada persona o sigue la
+         del candidato que el solicitante eligió en <a href="#" data-ir="reclutamiento">Reclutamiento</a>. La obra sube
+         sus documentos desde Mis solicitudes; RRHH sube el contrato y el anexo.`}</p>
+    <div class="etapas-resumen">${resumenEtapas}</div>
+    </div>
     <div class="sol-grid" id="contr-grid"></div>`;
 
   const grid = container.querySelector('#contr-grid');
-  grid.innerHTML = solicitudes
+  grid.innerHTML = visibles
     .map(s => cardSolicitud(s, contratMap.get(s.id) || [], centrosMap, perfiles, rechazos, reclutMap.get(s.id) || [], candMap))
     .join('');
+  container.querySelectorAll('[data-ir]').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); window.Router.go(a.dataset.ir); }));
 
   wireCards(container, solicitudes, centrosMap);
 }
@@ -92,9 +134,21 @@ function cardSolicitud(s, contrataciones, centrosMap, perfiles, rechazosMap, rec
   const reclBloque = reclutamientos.map(r => reclCard(r, candMap.get(r.id) || [])).join('');
   // Nov. 2026 (0034): los CV nuevos se suman al proceso abierto. Solo se
   // abre otro proceso si quedan vacantes sin contratación ni proceso abierto.
-  const ocupadas = contrataciones.filter(c => c.estado !== 'anulada').length
-    + reclutamientos.filter(r => r.estado !== 'candidato_elegido').length;
-  const puedeIniciarRecl = ocupadas < cantidad;
+  const puedeIniciarRecl = vacantesLibres(s, contrataciones, reclutamientos) > 0;
+  const reclAbiertos = reclutamientos.filter(r => r.estado !== 'candidato_elegido').length;
+  const contrActivas = contrataciones.filter(c => c.estado !== 'anulada').length;
+
+  const cuerpo = _modo === 'reclutamiento' ? `
+      ${reclBloque}
+      ${puedeIniciarRecl
+        ? `<button class="btn btn-primary" data-iniciar-recl="${s.id}">+ Iniciar reclutamiento y selección</button>`
+        : (reclAbiertos ? '<p class="hint">Para mandar más CV, usa «+ Agregar más candidatos» en el proceso de arriba: llegan al mismo cuadro del solicitante, marcados como nuevos.</p>' : '')}
+      <div class="form-card" data-form-recl="${s.id}" hidden style="margin-top:4px;"></div>
+      ${contrActivas ? `<p class="hint muted">${contrActivas} contratación(es) de esta solicitud en <a href="#" data-ir="contrataciones">Contratación</a>.</p>` : ''}` : `
+      ${rows ? `<div class="contr-list">${rows}</div>` : ''}
+      <button class="btn btn-primary" data-iniciar="${s.id}">+ Iniciar contratación</button>
+      <div class="form-card" data-form="${s.id}" hidden style="margin-top:4px;"></div>
+      ${reclAbiertos ? `<p class="hint muted">🧑‍💼 ${reclAbiertos} proceso(s) de reclutamiento en curso: se ven en <a href="#" data-ir="reclutamiento">Reclutamiento</a>.</p>` : ''}`;
 
   return `
     <div class="sol-card" data-sol="${s.id}">
@@ -104,15 +158,16 @@ function cardSolicitud(s, contrataciones, centrosMap, perfiles, rechazosMap, rec
       <div class="sol-resumen">${descripcionIngreso(s, centrosMap)}</div>
       <div class="sol-detalle muted">Solicitante: ${escapeHtml(solicitante)} · ${fechaCorta(s.created_at)} · ${contrataciones.length}/${cantidad} contratación(es) iniciada(s) · N° ${escapeHtml(s.codigo || '—')}</div>
       ${cvsHtml(s)}
-      ${rows ? `<div class="contr-list">${rows}</div>` : ''}
-      <button class="btn btn-primary" data-iniciar="${s.id}">+ Iniciar contratación</button>
-      <div class="form-card" data-form="${s.id}" hidden style="margin-top:4px;"></div>
-      ${reclBloque}
-      ${puedeIniciarRecl
-        ? `<button class="btn btn-primary" data-iniciar-recl="${s.id}">+ Iniciar reclutamiento y selección</button>`
-        : (reclutamientos.some(r => r.estado !== 'candidato_elegido') ? '<p class="hint">Para mandar más CV, usa «+ Agregar más candidatos» en el proceso de arriba: llegan al mismo cuadro del solicitante, marcados como nuevos.</p>' : '')}
-      <div class="form-card" data-form-recl="${s.id}" hidden style="margin-top:4px;"></div>
+      ${cuerpo}
     </div>`;
+}
+
+/** Vacantes de la solicitud sin contratación activa ni proceso de reclutamiento abierto. */
+function vacantesLibres(s, contrataciones, reclutamientos) {
+  const cantidad = Number(s.detalle?.cantidad) || 1;
+  const ocupadas = contrataciones.filter(c => c.estado !== 'anulada').length
+    + reclutamientos.filter(r => r.estado !== 'candidato_elegido').length;
+  return cantidad - ocupadas;
 }
 
 /** Tarjeta de un proceso de Reclutamiento y selección dentro de la tarjeta de la solicitud. */
@@ -352,7 +407,7 @@ async function crearContratacion(formEl, solicitudId, container) {
     } else {
       Toast.success('Contratación iniciada', `${nombreCompleto} · se avisó al prevencionista para la homologación`);
     }
-    renderContrataciones(container);
+    cargarVista(container);
   } catch (e) {
     console.error('[contrataciones] crear', e);
     Toast.error('Error', e.message || 'No se pudo iniciar la contratación.');
@@ -367,7 +422,7 @@ async function crearReclutamiento(formEl, solicitudId, container) {
   try {
     await Data.iniciarReclutamiento({ solicitud_id: solicitudId, tipo_trabajador: tipo }, state.user.id);
     Toast.success('Proceso creado', 'Ahora agrega los candidatos (nombre + CV) para enviárselos al solicitante.');
-    renderContrataciones(container);
+    cargarVista(container);
   } catch (e) {
     console.error('[contrataciones] iniciar reclutamiento', e);
     Toast.error('Error', e.message || 'No se pudo iniciar el proceso.');
@@ -415,7 +470,7 @@ async function enviarCandidatos(formEl, reclutamientoId, container) {
     await Data.agregarCandidatosReclutamiento(reclutamientoId, candidatos);
     Data.notificarEvento('reclutamiento_opciones', { reclutamiento_id: reclutamientoId }); // fire-and-forget
     Toast.success('Candidatos enviados', `Se avisó al solicitante (${candidatos.length} candidato${candidatos.length === 1 ? '' : 's'}).`);
-    renderContrataciones(container);
+    cargarVista(container);
   } catch (e) {
     console.error('[contrataciones] agregar candidatos', e);
     Toast.error('Error', e.message || 'No se pudieron agregar los candidatos.');

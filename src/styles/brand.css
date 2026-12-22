@@ -226,64 +226,88 @@
 
 
 /* =================================================================
-   6. CONTENIDO PRINCIPAL · stripes diagonales con halftones
+   6. LIENZO DE FONDO · capas fijas detrás de toda la app
+   -----------------------------------------------------------------
+   Antes el fondo se dibujaba DENTRO del área de contenido, en tres capas
+   (#content::before, #content::after y #app-shell::after). Al vivir en la
+   misma caja que las tarjetas, las cuñas asomaban por los márgenes y por
+   los huecos entre tarjetas, y cortaban en diagonal justo al lado de la
+   tabla: se leían como si estuvieran ENCIMA (dic. 2026, a pedido: "el
+   triángulo de atrás no se vea sobre las tarjetas").
+
+   Ahora el fondo está anclado a la VENTANA (position: fixed) y pintado por
+   detrás de todo (z-index: -1), con los acentos en las esquinas de abajo:
+   la barra de filtros y las primeras tarjetas quedan siempre sobre fondo
+   limpio, y el patrón se ve entero cuando la vista está vacía.
+
+   Para que las capas fijas se vean, el color base y la trama de puntos
+   pasan a <html> y el <body> queda transparente.
    ================================================================= */
 
-#content {
-  position: relative;
-  isolation: isolate;
-  /* Por encima del acento fijo de abajo (#app-shell::after, §8): el amarillo
-     queda DETRÁS de las tarjetas y se ve solo en los espacios (dic. 2026) */
-  z-index: 1;
-  /* Fondo con dots sutiles repartidos en todo el área */
+html {
+  background-color: var(--bg);
   background-image:
-    radial-gradient(circle, rgba(0, 26, 90, 0.07) 1.1px, transparent 1.4px) !important;
-  background-size: 16px 16px !important;
+    radial-gradient(circle, rgba(0, 26, 90, 0.06) 1.1px, transparent 1.4px);
+  background-size: 16px 16px;
 }
 
-/* Stripe derecha · paralelogramo azul oscuro con halftone dots */
-#content::before {
+body { background: transparent; }
+
+/* Cuña AZUL · pegada al borde derecho, de abajo hacia arriba */
+#app-shell::before {
   content: '';
-  position: absolute;
-  top: 0; right: 0;
-  width: 48%; height: 100%;
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  width: var(--cuna-azul-x);
+  height: var(--cuna-azul-y);
+  z-index: -1;
+  pointer-events: none;
   background-image:
-    /* Capa 1 (arriba): halftone dots */
-    radial-gradient(circle, rgba(0, 26, 90, 0.38) 1.4px, transparent 1.7px),
-    /* Capa 2 (abajo): gradient azul profundo */
-    linear-gradient(135deg,
-      rgba(0, 80, 170, 0.08) 0%,
-      rgba(0, 40, 110, 0.28) 45%,
-      rgba(0, 15, 60, 0.32) 100%);
+    radial-gradient(circle, rgba(0, 26, 90, 0.34) 1.4px, transparent 1.7px),
+    linear-gradient(200deg,
+      rgba(0, 70, 160, 0.07) 0%,
+      rgba(0, 40, 115, 0.18) 55%,
+      rgba(0, 20, 75, 0.22) 100%);
   background-size: 12px 12px, 100% 100%;
   background-repeat: repeat, no-repeat;
-  /* Forma de paralelogramo (stripe diagonal) */
-  clip-path: polygon(30% 0, 100% 0, 100% 100%, 65% 100%);
-  pointer-events: none;
-  z-index: -1;
+  clip-path: polygon(45% 0, 100% 0, 100% 100%, 0 100%);
+  /* Se desvanece hacia el centro de la página: así no termina en un corte
+     duro al lado de la tarjeta, que es lo que la hacía parecer de encima. */
+  -webkit-mask-image: linear-gradient(290deg, #000 0%, rgba(0, 0, 0, .55) 55%, transparent 100%);
+  mask-image: linear-gradient(290deg, #000 0%, rgba(0, 0, 0, .55) 55%, transparent 100%);
 }
 
-/* Stripe izquierda inferior · triángulo AMARILLO (el mismo #FFC300 de los
-   botones) con puntillismo amarillo (dic. 2026, a pedido; antes era celeste) */
-#content::after {
+/* Cuña AMARILLA · esquina inferior izquierda (el mismo #FFC300 de los botones) */
+#app-shell::after {
   content: '';
-  position: absolute;
-  bottom: 0; left: 0;
-  width: 42%; height: 75%;
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  width: var(--cuna-amarilla-x);
+  height: var(--cuna-amarilla-y);
+  z-index: -1;
+  pointer-events: none;
   background-image:
-    /* Capa 1: halftone dots (amarillo transparente) */
-    radial-gradient(circle, rgba(255, 195, 0, 0.95) 1.3px, transparent 1.6px),
-    /* Capa 2: gradient amarillo */
-    linear-gradient(45deg,
-      rgba(255, 195, 0, 0.65) 0%,
-      rgba(255, 195, 0, 0.48) 50%,
-      transparent 100%);
+    radial-gradient(circle, rgba(255, 195, 0, 0.75) 1.3px, transparent 1.6px),
+    linear-gradient(40deg,
+      rgba(255, 195, 0, 0.52) 0%,
+      rgba(255, 195, 0, 0.34) 55%,
+      rgba(255, 195, 0, 0.12) 100%);
   background-size: 11px 11px, 100% 100%;
   background-repeat: repeat, no-repeat;
-  /* Paralelogramo apuntando arriba-derecha */
-  clip-path: polygon(0 35%, 55% 0, 100% 70%, 70% 100%, 0 100%);
-  pointer-events: none;
-  z-index: -1;
+  clip-path: polygon(0 38%, 52% 0, 100% 62%, 100% 100%, 0 100%);
+  /* Igual que la azul: se apaga hacia arriba y hacia la derecha. */
+  -webkit-mask-image: linear-gradient(40deg, #000 0%, rgba(0, 0, 0, .6) 50%, transparent 100%);
+  mask-image: linear-gradient(40deg, #000 0%, rgba(0, 0, 0, .6) 50%, transparent 100%);
+}
+
+/* El contenido va por encima del lienzo y queda transparente, así el fondo
+   se ve en los márgenes y en las vistas vacías, nunca sobre las tarjetas. */
+#content {
+  position: relative;
+  z-index: 1;
+  background: none;
 }
 
 /* =================================================================
@@ -325,34 +349,25 @@
 }
 
 /* =================================================================
-   8. ACENTO BOTTOM-LEFT · stripe diagonal fixed (no scrollea)
+   8. MEDIDAS DE LAS CUÑAS DEL FONDO (§6)
+   Separadas acá para poder ajustarlas sin tocar las capas.
    ================================================================= */
 
 #app-shell {
   position: relative;
-}
-
-#app-shell::after {
-  content: '';
-  position: fixed;
-  bottom: 0; left: 250px;
-  width: 280px; height: 200px;
-  /* amarillo con puntillismo amarillo transparente (dic. 2026; antes celeste) */
-  background-image:
-    radial-gradient(circle, rgba(255, 195, 0, 0.85) 1.2px, transparent 1.5px),
-    linear-gradient(45deg,
-      rgba(255, 195, 0, 0.45) 0%,
-      rgba(255, 195, 0, 0.55) 60%,
-      transparent 100%);
-  background-size: 10px 10px, 100% 100%;
-  background-repeat: repeat, no-repeat;
-  clip-path: polygon(0 60%, 40% 20%, 100% 100%, 0 100%);
-  pointer-events: none;
-  z-index: 0;
+  --cuna-azul-x: 26vw;
+  --cuna-azul-y: 82vh;
+  --cuna-amarilla-x: 30vw;
+  --cuna-amarilla-y: 48vh;
 }
 
 @media (max-width: 900px) {
-  #app-shell::after { left: 0; }
+  #app-shell {
+    --cuna-azul-x: 40vw;
+    --cuna-azul-y: 55vh;
+    --cuna-amarilla-x: 55vw;
+    --cuna-amarilla-y: 30vh;
+  }
 }
 
 /* =================================================================
@@ -467,3 +482,14 @@ button.btn-warning:hover:not(:disabled) {
 }
 .swal2-styled.swal2-confirm.swal-btn-amarillo:hover { background: #E6AE00 !important; border-color: #E6AE00 !important; }
 .swal2-styled.swal2-confirm.swal-btn-amarillo:focus { box-shadow: 0 0 0 3px rgba(255, 195, 0, .45) !important; }
+
+/* =================================================================
+   13. IMPRESIÓN · el lienzo de fondo no se imprime
+   Las cuñas de §6 son `position: fixed`, así que sin esto se repetirían en
+   cada hoja del comprobante.
+   ================================================================= */
+@media print {
+  html { background: #fff !important; }
+  #app-shell::before,
+  #app-shell::after { display: none !important; }
+}

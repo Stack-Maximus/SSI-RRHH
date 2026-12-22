@@ -2620,3 +2620,26 @@ final, y en los centros de oficina Franklin figuraba como "administrador de obra
   sin el contador.
 - Probado con el arnés (Playwright) como Administrador, RRHH y Solicitante, en escritorio y celular, sin errores de
   consola. `vite build` OK.
+
+## 47. Módulo Registros: comprobantes uno a uno o en zip (dic. 2026)
+
+- Pedido: "un módulo de los registros, el único rol que puede ver esto es el administrador; descargar registros 1 por 1
+  y todos juntos en un zip". Respuestas: registros = **comprobantes** de las solicitudes (el PDF codificado con folio:
+  Ingreso RRH-FOR-CON-006, Traslado RRH-FOR-TRA-002, etc.); el zip trae **lo filtrado**; **carpeta por tipo**. Muestra
+  validada ("Sí, aplícalo").
+- Menú **Registros** (🗄️) solo en `ROLES.admin` (config.js); el Router bloquea la vista a los demás roles. También en el
+  Inicio, segmento Administración. No cambia nada en Supabase: el administrador ya lee todas las solicitudes.
+- `src/views/registros.js` + `src/styles/registros.css`: filtros por tipo, estado, centro de costo (origen o destino),
+  fechas (día de creación en hora de Chile) y búsqueda (folio, N° de solicitud, solicitante, trabajador). Tabla: folio y
+  N°, código de formulario, tipo (con trabajador o cargo), estado, centro (→ destino en traslados), solicitante, fecha,
+  y por fila "Ver" (abre el comprobante; al volver se mantienen los filtros) y "⬇️ PDF".
+- **Descargar todo (zip)**: arma en el navegador el PDF de cada registro filtrado (el mismo de "Descargar PDF",
+  `bytesComprobantePdf` en ui/pdf-solicitudes.js), con avance "Generando PDF n de N" y botón Cancelar. Carpetas por tipo
+  ("Ingreso/", "Traslado/", "Desvinculación/"...) y archivos "<código> - <folio>.pdf". Si alguno falla, el zip igual sale
+  y trae "No generados.txt". Nombre: "Registros SSI-RRHH - dd-mm-aaaa.zip". Cada PDF pesa ~95 KB (lleva las fuentes),
+  así que 100 registros son ~10 MB.
+- Dependencia `jszip` (^3.10.1) declarada en package.json: ya venía instalada como dependencia de exceljs (misma
+  versión en package-lock), así que no baja nada nuevo ni pesa más la app (ya estaba en el bundle).
+- Probado con el arnés (Playwright) y 14 registros de ejemplo de los 7 tipos: lista y filtros, "Ver" y volver, PDF
+  individual, zip completo (7 carpetas, 14 PDF válidos, nombres con tilde en UTF-8) y zip filtrado (solo aprobadas);
+  escritorio y celular (la tabla se desplaza dentro de su recuadro), sin errores de consola. `vite build` OK.

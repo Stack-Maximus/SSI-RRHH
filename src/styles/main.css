@@ -12,5 +12,6 @@
 @import './comprobante.css';
 @import './sgc-doc.css';
 @import './inicio.css';
+@import './registros.css';
 /* brand.css va al FINAL para sobreescribir fondos y aplicar la identidad Metalium */
 @import './brand.css';

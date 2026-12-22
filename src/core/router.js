@@ -26,6 +26,7 @@ import { renderChecklistDocumentos } from '../views/checklist-documentos.js';
 import { renderDashboardRRHH } from '../views/dashboard-rrhh.js';
 import { renderDashboardPrevencion } from '../views/dashboard-prevencion.js';
 import { renderAprobacionesPendientes } from '../views/aprobaciones-pendientes.js';
+import { renderRegistros } from '../views/registros.js';
 import { makePlaceholder } from '../views/placeholder.js';
 
 const VIEWS = {
@@ -45,7 +46,8 @@ const VIEWS = {
   'centros-costo':        renderCentrosCosto,
   'cargos':               renderCargos,
   'trabajadores':         renderTrabajadores,
-  'kpis':                 renderDashboard
+  'kpis':                 renderDashboard,
+  'registros':            renderRegistros
 };
 
 const TITLES = {
@@ -65,7 +67,8 @@ const TITLES = {
   'centros-costo':        ['Centros de costo', 'Obras y administradores de obra'],
   'cargos':               ['Cargos', 'Lista de cargos para las solicitudes'],
   'trabajadores':         ['Trabajadores', 'Personal de la empresa'],
-  'kpis':                 ['Dashboard', 'Métricas y tiempos de respuesta']
+  'kpis':                 ['Dashboard', 'Métricas y tiempos de respuesta'],
+  'registros':            ['Registros', 'Comprobantes PDF · uno a uno o en zip']
 };
 
 export const Router = {

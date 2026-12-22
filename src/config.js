@@ -16,7 +16,7 @@ export const ROLES = {
   admin:          { menu: ['inicio', 'nueva-solicitud', 'mis-solicitudes', 'bandeja',
                             'solicitudes', 'historial', 'aprobaciones-pendientes', 'contrataciones', 'homologacion', 'checklist-documentos',
                             'dashboard-rrhh', 'dashboard-prevencion',
-                            'usuarios', 'centros-costo', 'cargos', 'trabajadores', 'kpis'] }
+                            'usuarios', 'centros-costo', 'cargos', 'trabajadores', 'kpis', 'registros'] }
 };
 
 // Tipos de solicitud que puede crear cada rol desde "Nueva solicitud"
@@ -55,7 +55,9 @@ export const NAV_META = {
   'trabajadores':         { icon: '\u{1F477}', label: 'Trabajadores' },
   'kpis':                 { icon: '\u{1F4CA}', label: 'Dashboard' },
   'dashboard-rrhh':       { icon: '⏱️', label: 'SLA Contratación' },
-  'dashboard-prevencion': { icon: '\u{1F6E1}️', label: 'SLA Homologación' }
+  'dashboard-prevencion': { icon: '\u{1F6E1}️', label: 'SLA Homologación' },
+  // dic. 2026: comprobantes de todas las solicitudes, 1 a 1 o en zip (solo admin)
+  'registros':            { icon: '\u{1F5C4}️', label: 'Registros' }
 };
 
 export const ROLE_LABELS = {

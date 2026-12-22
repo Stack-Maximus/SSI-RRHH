@@ -1,0 +1,112 @@
+/* =====================================================================
+   Registros (solo Administrador, dic. 2026) · ver views/registros.js
+   ===================================================================== */
+
+.reg-filtros {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+.reg-campos {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+.reg-campo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.reg-campo-ancho { grid-column: span 2; }
+.reg-campo > span {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  color: var(--text-m);
+}
+.reg-campo select,
+.reg-campo input {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13.5px;
+}
+.reg-filtros .link-btn { white-space: nowrap; padding-bottom: 8px; }
+
+/* barra: cantidad + zip */
+.reg-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.reg-resumen { flex: 1; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-size: 14px; color: var(--text); }
+.reg-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.reg-chip {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-m);
+}
+.reg-zip { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.reg-progreso { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--text-m); }
+.reg-progreso-barra {
+  width: 160px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+.reg-progreso-barra > span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--amarillo);
+  transition: width .2s ease;
+}
+
+/* tabla */
+.reg-tabla-wrap { padding: 0; overflow-x: auto; }
+.reg-tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
+.reg-tabla thead th {
+  position: sticky;
+  top: 0;
+  text-align: left;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  color: var(--text-m);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.reg-tabla tbody td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.reg-tabla tbody tr:last-child td { border-bottom: none; }
+.reg-tabla tbody tr:hover { background: var(--surface-2); }
+.reg-folio { font-family: var(--font-d); font-weight: 700; color: var(--primary); white-space: nowrap; }
+.reg-sub { display: block; font-size: 12px; margin-top: 2px; }
+.reg-tabla td:first-child .reg-sub { white-space: nowrap; }
+.reg-cod, .reg-fecha { white-space: nowrap; }
+.reg-cod { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--text-m); }
+.reg-acc { white-space: nowrap; text-align: right; }
+.reg-acc .btn + .btn { margin-left: 6px; }
+.reg-acc-th { text-align: right !important; }
+
+@media (max-width: 700px) {
+  .reg-filtros { flex-direction: column; align-items: stretch; }
+  .reg-campos { grid-template-columns: 1fr 1fr; }
+  .reg-resumen { flex-basis: 100%; }
+  .reg-campo-ancho { grid-column: span 2; }
+  .reg-zip, .reg-zip .btn { width: 100%; }
+}

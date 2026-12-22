@@ -34,8 +34,9 @@ export function nombreMaestro(fecha = new Date()) {
   return `${MAESTRO_SOLICITUDES_CODIGO} - ${dmy}.pdf`;
 }
 
-function descargarBytes(bytes, nombre) {
-  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+/** Descarga un archivo armado en el navegador (PDF por defecto; el zip de Registros pasa su tipo). */
+export function descargarBytes(bytes, nombre, tipo = 'application/pdf') {
+  const url = URL.createObjectURL(bytes instanceof Blob ? bytes : new Blob([bytes], { type: tipo }));
   const a = document.createElement('a');
   a.href = url;
   a.download = nombre;
@@ -45,11 +46,19 @@ function descargarBytes(bytes, nombre) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-/** Comprobante de una solicitud. Recibe los mismos datos que usa la vista previa. */
-export async function descargarComprobantePdf({ sol, cmap, aprs, pmap, trabNombre }) {
+/**
+ * Bytes del PDF del comprobante de una solicitud (sin descargarlo). Lo usa
+ * descargarComprobantePdf y el zip del módulo Registros (dic. 2026).
+ */
+export async function bytesComprobantePdf({ sol, cmap, aprs, pmap, trabNombre }) {
   const { construirComprobantePdf } = await import('../../supabase/functions/_shared/pdf-comprobante.ts');
-  const bytes = await construirComprobantePdf({ sol, cmap, aprs, pmap, trabNombre });
-  descargarBytes(bytes, nombreComprobante(sol));
+  return construirComprobantePdf({ sol, cmap, aprs, pmap, trabNombre });
+}
+
+/** Comprobante de una solicitud. Recibe los mismos datos que usa la vista previa. */
+export async function descargarComprobantePdf(datos) {
+  const bytes = await bytesComprobantePdf(datos);
+  descargarBytes(bytes, nombreComprobante(datos.sol));
 }
 
 // Igual que dur() de supabase/functions/maestro-pdf/index.ts

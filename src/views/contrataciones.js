@@ -105,11 +105,11 @@ function cardSolicitud(s, contrataciones, centrosMap, perfiles, rechazosMap, rec
       <div class="sol-detalle muted">Solicitante: ${escapeHtml(solicitante)} · ${fechaCorta(s.created_at)} · ${contrataciones.length}/${cantidad} contratación(es) iniciada(s) · N° ${escapeHtml(s.codigo || '—')}</div>
       ${cvsHtml(s)}
       ${rows ? `<div class="contr-list">${rows}</div>` : ''}
-      <button class="btn btn-secondary" data-iniciar="${s.id}">+ Iniciar contratación</button>
+      <button class="btn btn-primary" data-iniciar="${s.id}">+ Iniciar contratación</button>
       <div class="form-card" data-form="${s.id}" hidden style="margin-top:4px;"></div>
       ${reclBloque}
       ${puedeIniciarRecl
-        ? `<button class="btn btn-secondary" data-iniciar-recl="${s.id}">+ Iniciar reclutamiento y selección</button>`
+        ? `<button class="btn btn-primary" data-iniciar-recl="${s.id}">+ Iniciar reclutamiento y selección</button>`
         : (reclutamientos.some(r => r.estado !== 'candidato_elegido') ? '<p class="hint">Para mandar más CV, usa «+ Agregar más candidatos» en el proceso de arriba: llegan al mismo cuadro del solicitante, marcados como nuevos.</p>' : '')}
       <div class="form-card" data-form-recl="${s.id}" hidden style="margin-top:4px;"></div>
     </div>`;

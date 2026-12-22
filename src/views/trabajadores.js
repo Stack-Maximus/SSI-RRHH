@@ -105,8 +105,8 @@ export async function renderTrabajadores(container) {
     <div class="sol-toolbar">
       <span class="muted">${trabajadores.length} trabajador(es) en el maestro</span>
       <div class="sol-acciones">
-        <button class="btn btn-secondary" id="btn-plantilla">Descargar plantilla</button>
-        <button class="btn btn-secondary" id="btn-export">Descargar maestro (Excel)</button>
+        <button class="btn btn-primary" id="btn-plantilla">Descargar plantilla</button>
+        <button class="btn btn-primary" id="btn-export">Descargar maestro (Excel)</button>
         <label class="btn btn-primary" style="cursor:pointer;">
           Importar planilla
           <input type="file" id="file-import" accept=".xlsx,.xls" hidden>

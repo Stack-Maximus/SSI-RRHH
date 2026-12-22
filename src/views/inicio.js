@@ -45,7 +45,7 @@ const SEGMENTOS = [
     sub: 'Usuarios, maestros y configuración del sistema',
     icon: '⚙️',
     color: '#FFC300',
-    vistas: ['usuarios', 'centros-costo', 'cargos', 'trabajadores', 'checklist-documentos', 'kpis']
+    vistas: ['usuarios', 'centros-costo', 'cargos', 'trabajadores', 'checklist-documentos', 'kpis', 'registros']
   }
 ];
 
@@ -66,7 +66,8 @@ const DESCRIPCION = {
   'cargos':                  'Cargos del organigrama',
   'trabajadores':            'Maestro de dotación e importación Excel',
   'checklist-documentos':    'Documentos que se piden al contratar',
-  'kpis':                    'Indicadores generales'
+  'kpis':                    'Indicadores generales',
+  'registros':               'Comprobantes en PDF, uno a uno o en zip'
 };
 
 function tarjeta(v) {

@@ -66,8 +66,8 @@ async function cargar(container, opts) {
       </div>
       <div class="sol-acciones">
         <input type="search" id="buscar" class="search-box" placeholder="Buscar código o solicitante...">
-        <button class="btn btn-secondary" id="btn-maestro-excel">Exportar maestro (Excel)</button>
-        <button class="btn btn-secondary" id="btn-maestro-pdf">⬇️ Exportar maestro (PDF)</button>
+        <button class="btn btn-primary" id="btn-maestro-excel">Exportar maestro (Excel)</button>
+        <button class="btn btn-primary" id="btn-maestro-pdf">⬇️ Exportar maestro (PDF)</button>
       </div>
     </div>
     <div id="sol-list"></div>`;

@@ -98,7 +98,7 @@ export async function renderContratacionDetalle(container, contratacionId, backV
           ${editable
             ? `<div class="chk-correo">
                 <input type="email" id="chk-email" placeholder="nombre@correo.cl" autocomplete="off" value="${escapeHtml(c.email_candidato ?? '')}">
-                <button class="btn btn-secondary btn-sm" id="chk-email-guardar">Guardar</button>
+                <button class="btn btn-primary btn-sm" id="chk-email-guardar">Guardar</button>
               </div>`
             : `<div class="muted">${c.email_candidato ? escapeHtml(c.email_candidato) : 'Sin digitar.'}</div>`}
           ${doc ? `<div class="muted">Archivo subido antes: <button class="link-btn" data-doc="${doc.storage_path}">${escapeHtml(doc.nombre_archivo)}</button></div>` : ''}

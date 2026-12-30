@@ -9,7 +9,7 @@
 import { Data } from '../db/data.js';
 import { Toast, Confirm } from '../ui/toast.js';
 import { escapeHtml } from '../ui/utils.js';
-import { estadoBadge, decisionBadge, tipoLabel, fechaCorta, resumen, detalleHtml, detalleTexto, etiquetaEtapa, esAprobacionAutomatica, motivoRechazoHtml } from '../ui/solicitud-format.js';
+import { estadoBadge, decisionBadge, tipoLabel, fechaCorta, resumen, detalleHtml, detalleTexto, etapaConNombre, esAprobacionAutomatica, motivoRechazoHtml } from '../ui/solicitud-format.js';
 import { nombreCentroAmable } from '../../supabase/functions/_shared/nombres-amables.js';
 import { TIPO_SOLICITUD_META, MAESTRO_SOLICITUDES_CODIGO, DOCUMENTO_CODIGOS, TIPOS_SOLICITUD_SIN_DOCUMENTO } from '../config.js';
 import { progresoDocumentosTraslado } from '../ui/traslado-format.js';
@@ -216,7 +216,7 @@ function card(s) {
   const total = (s.aprobaciones || []).length;
   const enTurno = new Set(aprobacionesEnTurno(s));
   const steps = (s.aprobaciones || []).map(a =>
-    `<div class="sol-step ${enTurno.has(a) ? 'sol-step-turno' : ''}">${etiquetaEtapa(a)} ${decisionBadge(a.decision)}${enTurno.has(a) ? ' ' + esperaBadge(esperaDesde(s, a)) : ''}</div>`).join('');
+    `<div class="sol-step ${enTurno.has(a) ? 'sol-step-turno' : ''}">${etapaConNombre(a, _perfiles)} ${decisionBadge(a.decision)}${enTurno.has(a) ? ' ' + esperaBadge(esperaDesde(s, a)) : ''}</div>`).join('');
   // Nov. 2026: en filas (ver ui/filas.js) en vez de tarjetas.
   return fila({
     id: s.id,

@@ -3,7 +3,7 @@
 --
 -- ¿Me falta correr algún script? Revisa la base contra el repositorio:
 --
---  MIGRACIONES 0001 a 0037: que estén las tablas, columnas, valores de
+--  MIGRACIONES 0001 a 0039: que estén las tablas, columnas, valores de
 --  enum, restricciones, buckets, funciones, triggers y políticas que crea
 --  cada una. Las FUNCIONES se comparan además con el contenido de su
 --  última versión en el repo: si están pero con una versión anterior,
@@ -151,7 +151,6 @@ insert into _esp (migracion, tipo, objeto, extra) values
   ('0035', 'columna', 'centros_costo.gerente_operaciones_id', ''),
   ('0035', 'columna', 'perfiles.es_gerente_general', ''),
   ('0035', 'función', 'crear_solicitud', '197a5ba4bbae4645070662d929de1d1f|p_tipo,p_trabajador_id,p_centro_origen_id,p_centro_destino_id,p_motivo,p_detalle'),
-  ('0035', 'función', 'crear_solicitud_cambio', '750342f310259c9210ec6b6c43e99dc5|p_tipo,p_trabajador_id,p_detalle'),
   ('0035', 'función', 'proteger_gerente_general', 'ac88c882acf5d22a4ca01c21e6ee4a2a|'),
   ('0035', 'trigger', 'public.perfiles.trg_proteger_gerente_general', ''),
   ('0036', 'función', 'agregar_aprobadores', '7200887bd57c050c3b9ee25a61d7d138|p_solicitud_id'),
@@ -170,7 +169,15 @@ insert into _esp (migracion, tipo, objeto, extra) values
   ('0037', 'política', 'public.homologacion_rechazos.homologacion_rechazos_solicitante_select', ''),
   ('0037', 'política', 'storage.objects.storage_contratacion_obra_insert', ''),
   ('0037', 'política', 'storage.objects.storage_contratacion_obra_select', ''),
-  ('0037', 'trigger', 'public.aprobaciones.trg_exigir_motivo_rechazo', '');
+  ('0037', 'trigger', 'public.aprobaciones.trg_exigir_motivo_rechazo', ''),
+  ('0038', 'función', 'normalizar_rut_trabajador', 'b2e96a27296e031457cafb841ddaf328|'),
+  ('0038', 'función', 'rut_clave', 'd4592fb917aaabf7855484430e182e63|p_rut'),
+  ('0038', 'función', 'rut_formato', 'cf67415dadb5f94bcbe41b0cdccaeb8b|p_rut'),
+  ('0038', 'trigger', 'public.trabajadores.trg_00_normalizar_rut_trabajador', ''),
+  ('0039', 'columna', 'perfiles.puede_solicitar', ''),
+  ('0039', 'función', 'crear_solicitud_cambio', '64d9a32b84f51873c6b4602159a7b835|p_tipo,p_trabajador_id,p_detalle'),
+  ('0039', 'función', 'nombres_perfiles', 'f56cdd19024cec8756c3c38c3410c04f|p_ids'),
+  ('0039', 'función', 'puede_hacer_solicitudes', 'bb29e95665fd76562b112e1248fc77a6|');
 
 create temp table if not exists _migs (migracion text);
 truncate _migs;
@@ -211,7 +218,9 @@ insert into _migs values
   ('0034'),
   ('0035'),
   ('0036'),
-  ('0037');
+  ('0037'),
+  ('0038'),
+  ('0039');
 
 create temp table if not exists _rev (migracion text, tipo text, objeto text, estado text);
 truncate _rev;
@@ -352,6 +361,15 @@ scripts as (
   select 2, 'Script 11 (obra de los trabajadores)',
     case when (select count(*) from public.trabajadores where coalesce(activo, true) and centro_costo_id is null) = 0 then 'OK' else 'FALTA CORRER' end,
     (select count(*) from public.trabajadores where coalesce(activo, true) and centro_costo_id is null) || ' trabajador(es) activo(s) sin obra'
+  union all
+  -- Datos: el mismo RUT en más de un trabajador (0038 los une)
+  select 3, 'Datos: trabajadores duplicados por RUT',
+    case when (select count(*) from (select ltrim(regexp_replace(upper(rut), '[^0-9K]', '', 'g'), '0') k from public.trabajadores
+                 where rut is not null group by 1 having count(*) > 1 and length(ltrim(regexp_replace(upper(rut), '[^0-9K]', '', 'g'), '0')) >= 2) d) = 0
+         then 'OK' else 'REVISAR' end,
+    (select count(*) from (select ltrim(regexp_replace(upper(rut), '[^0-9K]', '', 'g'), '0') k from public.trabajadores
+       where rut is not null group by 1 having count(*) > 1 and length(ltrim(regexp_replace(upper(rut), '[^0-9K]', '', 'g'), '0')) >= 2) d)
+      || ' RUT con más de un trabajador (correr la 0038)'
   union all
   -- Configuración: obras sin administrador de obra (se arregla en la app, Centros de costo)
   select 3, 'Configuración: obras sin administrador de obra',

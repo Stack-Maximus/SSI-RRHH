@@ -5,7 +5,7 @@
  */
 
 import { state } from './state.js';
-import { ROLES } from '../config.js';
+import { menuDe } from '../config.js';
 import { Toast } from '../ui/toast.js';
 import { Shell } from './shell.js';
 import { Modal } from '../ui/modal.js';
@@ -85,7 +85,7 @@ export const Router = {
     if (!state.user) return;
     Modal.close(); // un modal abierto (ej. Nueva solicitud) no sobrevive al cambio de vista
 
-    const allowed = ROLES[state.user.role].menu;
+    const allowed = menuDe(state.user);
     if (!allowed.includes(view)) {
       Toast.warning('Acceso denegado', 'Tu rol no tiene acceso a esa vista.');
       view = allowed[0];

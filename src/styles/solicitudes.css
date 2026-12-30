@@ -157,6 +157,8 @@
 .data-table .u-input, .data-table .c-input { width: 100%; min-width: 120px; }
 .data-table .u-center { text-align: center; }
 .data-table input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
+/* Dic. 2026: las casillas no heredan el ancho mínimo de los selects (las columnas quedaban de 120px) */
+.data-table input[type="checkbox"].u-input, .data-table input[type="checkbox"].c-input { min-width: 0; }
 .data-table .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; }
 .u-nombre { font-weight: 600; }
 .u-email { font-size: 12px; }
@@ -315,3 +317,6 @@ tr.row-inactivo { opacity: .5; }
   .cat-ico { font-size: 17px; }
   .sol-filtros .reg-campos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Dic. 2026: la etapa muestra el nombre de quien aprueba (antes "Aprobador N") */
+.sol-step-quien { color: var(--text); font-weight: 600; }

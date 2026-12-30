@@ -48,7 +48,7 @@ import { Toast } from '../ui/toast.js';
 import { Modal } from '../ui/modal.js';
 import { escapeHtml } from '../ui/utils.js';
 import {
-  TIPOS_SOLICITUD_POR_ROL, TIPO_SOLICITUD_META, TIPOS_CONTRATO_INGRESO, CAUSALES_DESVINCULACION,
+  tiposSolicitudDe, TIPO_SOLICITUD_META, TIPOS_CONTRATO_INGRESO, CAUSALES_DESVINCULACION,
   CAUSALES_CON_ADJUNTO, ADJUNTO_SOLICITUD, TURNOS, TIPO_RENOVACION_LABELS, DIAS_HABILES_PROCESO_RRHH,
   DIA_CORTE_PERIODO, DIAS_HABILES_RECLUTAMIENTO, CV_INGRESO
 } from '../config.js';
@@ -336,7 +336,7 @@ export async function renderNuevaSolicitud(container, params) {
  * Inicio, igual que antes.
  */
 function renderSelectorTipos(container) {
-  const tiposVisibles = TIPOS_SOLICITUD_POR_ROL[state.user.role] || ['ingreso', 'traslado'];
+  const tiposVisibles = tiposSolicitudDe(state.user) || ['ingreso', 'traslado'];
   container.innerHTML = `
     <div class="view-form view-tipos">
       <div class="form-card">

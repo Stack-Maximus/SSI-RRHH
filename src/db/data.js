@@ -201,7 +201,16 @@ export const Data = {
     if (!u.length) return new Map();
     const { data, error } = await supabase.from('perfiles').select('id, nombre, email').in('id', u);
     if (error) throw error;
-    return new Map((data || []).map(p => [p.id, p]));
+    const map = new Map((data || []).map(p => [p.id, p]));
+    // Dic. 2026 (0039): la obra y los aprobadores solo pueden leer su propio
+    // perfil; los nombres de quienes participan en sus solicitudes vienen de
+    // nombres_perfiles() (solo id y nombre). Sin la 0039 se queda como antes.
+    const faltan = u.filter(id => !map.has(id));
+    if (faltan.length) {
+      const r = await supabase.rpc('nombres_perfiles', { p_ids: faltan });
+      if (!r.error) (r.data || []).forEach(p => map.set(p.id, { id: p.id, nombre: p.nombre, email: null }));
+    }
+    return map;
   },
 
   /** Solicitudes pendientes de aprobación POR este usuario */
@@ -231,18 +240,17 @@ export const Data = {
   // ---------- Gestión de usuarios (admin) ----------
   async listUsuarios() {
     const campos = 'id, nombre, email, rol, centro_costo_id, es_gerente_operaciones, es_gerente_prevencion, activo';
-    // aprobacion_automatica (migración 0028) y es_gerente_general (0035): si
-    // todavía no se corren, la lista se carga igual sin esas columnas (la
-    // casilla aparece deshabilitada).
-    let { data, error } = await supabase.from('perfiles').select(campos + ', aprobacion_automatica, es_gerente_general').order('nombre');
-    if (error && /es_gerente_general/.test(error.message || '')) {
-      ({ data, error } = await supabase.from('perfiles').select(campos + ', aprobacion_automatica').order('nombre'));
+    // aprobacion_automatica (migración 0028), es_gerente_general (0035) y
+    // puede_solicitar (0039): si todavía no se corre la migración, la lista se
+    // carga igual sin esa columna (la casilla aparece deshabilitada).
+    let extras = ['aprobacion_automatica', 'es_gerente_general', 'puede_solicitar'];
+    for (;;) {
+      const { data, error } = await supabase.from('perfiles').select([campos, ...extras].join(', ')).order('nombre');
+      if (!error) return data || [];
+      const falta = extras.find(c => (error.message || '').includes(c));
+      if (!falta) throw error;
+      extras = extras.filter(c => c !== falta);
     }
-    if (error && /aprobacion_automatica/.test(error.message || '')) {
-      ({ data, error } = await supabase.from('perfiles').select(campos).order('nombre'));
-    }
-    if (error) throw error;
-    return data || [];
   },
 
   async actualizarUsuario(id, patch) {

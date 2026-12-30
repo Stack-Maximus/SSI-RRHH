@@ -11,7 +11,7 @@ import { state } from './state.js';
 import { Idle } from './idle.js';
 import { Toast, Confirm } from '../ui/toast.js';
 import { Modal } from '../ui/modal.js';
-import { ROLES } from '../config.js';
+import { menuDe } from '../config.js';
 import { renderLogin } from '../views/login.js';
 import { renderForgotPassword } from '../views/forgot-password.js';
 import { renderResetPassword } from '../views/reset-password.js';
@@ -63,11 +63,14 @@ export const Auth = {
   },
 
   async afterLogin(authUser) {
-    const { data: perfil, error } = await supabase
-      .from('perfiles')
-      .select('id, nombre, rol, centro_costo_id, es_gerente_operaciones, activo')
-      .eq('id', authUser.id)
-      .single();
+    // puede_solicitar (migración 0039): si todavía no se corre, se entra igual sin ella.
+    const campos = 'id, nombre, rol, centro_costo_id, es_gerente_operaciones, activo';
+    let { data: perfil, error } = await supabase
+      .from('perfiles').select(campos + ', puede_solicitar').eq('id', authUser.id).single();
+    if (error && /puede_solicitar/.test(error.message || '')) {
+      ({ data: perfil, error } = await supabase
+        .from('perfiles').select(campos).eq('id', authUser.id).single());
+    }
 
     if (error || !perfil) {
       console.error('[auth] No se pudo cargar el perfil:', error);
@@ -93,7 +96,9 @@ export const Auth = {
       role: perfil.rol === 'supervisor' ? 'solicitante' : perfil.rol,
       email: authUser.email,
       centroCostoId: perfil.centro_costo_id,
-      esGerente: perfil.es_gerente_operaciones
+      esGerente: perfil.es_gerente_operaciones,
+      // "Hace solicitudes" (0039): además de su rol, ve Nueva solicitud y Mis solicitudes
+      puedeSolicitar: !!perfil.puede_solicitar
     };
 
     Toast.success('Sesión iniciada', `Bienvenido, ${state.user.name}`);
@@ -123,7 +128,7 @@ export const Auth = {
         window.history.replaceState(null, '', url.pathname + url.search + url.hash);
       }
     } catch { /* URL inválida: se ignora */ }
-    const permitidas = ROLES[state.user?.role]?.menu || [];
+    const permitidas = menuDe(state.user);
     return vista && permitidas.includes(vista) ? vista : null;
   },
 

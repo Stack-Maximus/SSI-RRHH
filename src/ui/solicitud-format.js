@@ -18,6 +18,18 @@ import { nombreCentroAmable } from '../../supabase/functions/_shared/nombres-ama
 export { esAprobacionAutomatica };
 /** Etiqueta de una etapa de aprobación en las filas ("Aprobador 2" o "Aprobación automática"). */
 export const etiquetaEtapa = (a) => (esAprobacionAutomatica(a) ? 'Aprobación automática' : `Aprobador ${a.orden}`);
+
+/**
+ * Etapa de aprobación con el NOMBRE de quien aprueba (dic. 2026, a pedido:
+ * antes decía "Aprobador 1", "Aprobador 2"). perfiles = Map id -> {nombre};
+ * si no está el nombre, vuelve a "Aprobador N". Ya escapado para HTML; el
+ * title conserva el número de etapa.
+ */
+export function etapaConNombre(a, perfiles) {
+  const nombre = esAprobacionAutomatica(a) ? null : perfiles?.get(a.aprobador_id)?.nombre;
+  if (!nombre) return escapeHtml(etiquetaEtapa(a));
+  return `<span class="sol-step-quien" title="Aprobador ${a.orden}">${escapeHtml(nombre)}</span>`;
+}
 import { Data } from '../db/data.js';
 import { Toast } from './toast.js';
 

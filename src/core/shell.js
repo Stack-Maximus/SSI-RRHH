@@ -4,7 +4,7 @@
  */
 
 import { state } from './state.js';
-import { ROLES, NAV_META } from '../config.js';
+import { menuDe, NAV_META } from '../config.js';
 import { roleLabel, initials, escapeHtml } from '../ui/utils.js';
 
 export const Shell = {
@@ -12,7 +12,7 @@ export const Shell = {
     const u = state.user;
     if (!u) return;
 
-    const allowedViews = ROLES[u.role].menu;
+    const allowedViews = menuDe(u);
     const navHTML = allowedViews.map(view => {
       const meta = NAV_META[view];
       const isActive = state.currentView === view ? 'active' : '';

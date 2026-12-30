@@ -2699,3 +2699,57 @@ final, y en los centros de oficina Franklin figuraba como "administrador de obra
 - Inspección (`14_inspeccion_scripts.sql`): agregadas las funciones, políticas, columna y trigger de la 0037.
 - Probado con el arnés (Playwright, datos ficticios): todas las vistas en escritorio y celular sin errores ni
   desborde; descargas de Excel/PDF filtrados y de los dos SLA. `vite build` OK.
+
+## 49. Un solo trabajador por RUT: fin de los duplicados del importador (dic. 2026)
+
+**Causa.** El importador de Trabajadores reconocía al trabajador aunque el RUT viniera escrito distinto (con o sin
+puntos, k minúscula), y en la vista previa lo mostraba como "Modificado"; pero al aplicar mandaba el RUT tal cual venía
+en la planilla, y el upsert por `rut` (único por el texto exacto) lo creaba como otra persona. Lo mismo podía pasar con
+`marcar_contratado()` si el RUT del candidato se digitaba en otro formato.
+
+**Migración `0038_rut_trabajadores_unico.sql`** (dos pasos en el SQL Editor):
+- Paso 1 (no cambia datos): crea `rut_clave()` (dígitos + DV, sin ceros a la izquierda) y `rut_formato()` (formato
+  oficial **12.345.678-K**) y muestra, por cada RUT repetido, qué registro se queda, cuál se borra, de qué copia salen
+  los datos y un aviso si no todas las copias están activas.
+- Paso 2: une los duplicados. Se queda el registro con más historial (solicitudes, contrataciones y cualquier tabla con
+  FK a `trabajadores` o columna `trabajador_id`); a igualdad, el más antiguo. Nombre, profesión, cargo, centro y
+  contrato se toman de la copia más reciente (la de la última importación); lo vacío se completa con las otras.
+  `activo` es el del registro que se queda. Todo lo que apuntaba a las copias pasa al que se queda y las copias se
+  borran. Después deja todos los RUT en el formato oficial y crea el trigger `trg_00_normalizar_rut_trabajador`
+  (BEFORE INSERT / UPDATE OF rut): corre antes de que Postgres busque el RUT existente en `INSERT ... ON CONFLICT
+  (rut)`, así el upsert del importador y el de `marcar_contratado()` ya no pueden crear un duplicado. Asegura índice
+  único en `rut`. Todo o nada; idempotente.
+- App: `src/ui/rut.js` (nuevo) con `rutClave`, `formatearRut` y `rutValido`, misma regla que la base;
+  `documentos-obra.js` las usa desde ahí. Importador (`views/trabajadores.js`): compara por `rutClave`, manda el RUT
+  del trabajador que ya existe (o el formato oficial si es nuevo) y, si la planilla trae el mismo RUT dos veces, usa la
+  última fila y lo avisa ("N RUT repetido(s) en la planilla"). El RUT ya no se corta en dos líneas en las tablas.
+- Inspección: funciones y trigger de la 0038, más el chequeo "Datos: trabajadores duplicados por RUT".
+- Probado en una base de prueba (Postgres 16) con copias en varios formatos, historial en solicitudes, contrataciones
+  y una tabla sin FK, y upsert con el RUT escrito distinto; y el importador con el arnés (Playwright). `vite build` OK.
+
+## 50. Nombres de los aprobadores y permiso "Hace solicitudes" por persona (dic. 2026)
+
+- **Nombres en las etapas**: Solicitudes, Historial, Mis solicitudes y el perfil del trabajador muestran el nombre de
+  quien aprueba ("Jesus Jeanty · Pendiente") en vez de "Aprobador 1/2" (`etapaConNombre()` en
+  `ui/solicitud-format.js`; el title conserva "Aprobador N"; aprobación automática sigue igual). En Mis solicitudes el
+  motivo de rechazo dice quién rechazó.
+- **Lectura de nombres** (0039, `nombres_perfiles(ids)`): la política `perfiles_select` solo deja leer el propio perfil
+  (salvo admin/RRHH), así que la obra veía "Aprobador N" y el comprobante salía sin nombres. La función (SECURITY
+  DEFINER) entrega solo id y nombre de quienes participan en solicitudes que uno ve (sus aprobadores, quien la pidió,
+  los otros aprobadores); admin, RRHH y prevencionista ven todos. `Data.perfilesPorId` la usa para los que faltan.
+- **"Hace solicitudes"** (0039, `perfiles.puede_solicitar`, falso por defecto): permiso por persona, aparte del rol
+  (no todos los aprobadores: solo los marcados). Se marca en **Usuarios**, columna nueva; para Solicitante y
+  Administrador sale marcada y fija (ya solicitan por su rol). Con la marca, la persona ve además Nueva solicitud y Mis
+  solicitudes (`menuDe(user)` y `tiposSolicitudDe(user)` en `config.js`, usados por sidebar, Router, Inicio y enlaces de
+  correo; Inicio dice "Rol: Aprobador · también hace solicitudes"). Se ve al volver a entrar.
+  En la base, `puede_hacer_solicitudes()` es la regla única (rol Solicitante/Administrador o la marca) y la usan
+  `crear_solicitud_cambio()` y la política de subida de adjuntos (antes miraban solo el rol). `crear_solicitud()`
+  (ingreso/traslado) no mira el rol. Las demás políticas (leer trabajadores, centros y cargos; insertar y ver las
+  propias solicitudes) ya servían para cualquier rol (diagnóstico del 30-dic).
+- Usuarios: las casillas ya no heredan el ancho mínimo de 120px de los selects (la tabla cabe sin desplazarse).
+- **Patricio Muñoz** (Solicitante con aprobaciones asignadas, sin Bandeja): `mantencion/15_aprobaciones_patricio_a_francisco.sql`
+  pasa sus aprobaciones pendientes a Francisco Montesinos y muestra los centros donde Patricio sigue asignado.
+- Inspección: 0039 (columna, `puede_hacer_solicitudes`, `nombres_perfiles`; `crear_solicitud_cambio` pasa de 0035 a
+  0039).
+- Probado: 0039 en Postgres 16 con usuarios simulados (aprobador sin marca rechazado, con marca crea; quién ve qué
+  nombres; política de adjuntos); script 15 con casos de conflicto; arnés Playwright de Usuarios e Inicio. `vite build` OK.

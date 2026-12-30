@@ -14,6 +14,12 @@
  * gerente de operaciones que aprueba cada obra se elige en Centros de costo;
  * la marca "Gerente Op." queda para los centros que no tienen uno asignado.
  *
+ * "Hace solicitudes" (perfiles.puede_solicitar, migración 0039): permiso por
+ * persona, aparte del rol. Con la marca, alguien que no es Solicitante (por
+ * ejemplo un Aprobador) también ve Nueva solicitud y Mis solicitudes; no
+ * todos los de su rol, solo los marcados. Solicitante y Administrador ya
+ * hacen solicitudes por su rol (la casilla se ve marcada y fija).
+ *
  * Gerente de Prevención (migración 0016) recibe copia por correo de todo
  * rechazo de homologación SST, sea cual sea el centro de costo -- a
  * diferencia de Gerente de Operaciones, no es aprobador de nada, así que
@@ -27,6 +33,15 @@ import { escapeHtml } from '../ui/utils.js';
 
 // 'supervisor' se retiró en nov. 2026 (migración 0023): hacía lo mismo que Solicitante.
 const ROLES = ['solicitante', 'aprobador', 'rrhh', 'prevencionista', 'admin'];
+// Roles que ya hacen solicitudes (no necesitan la marca "Hace solicitudes")
+const ROLES_QUE_SOLICITAN = ['solicitante', 'admin'];
+
+/** Celda "Hace solicitudes" (0039). */
+function celdaSolicita(u) {
+  if (!('puede_solicitar' in u)) return '<input type="checkbox" disabled title="Falta correr la migración 0039">';
+  if (ROLES_QUE_SOLICITAN.includes(u.rol)) return `<input type="checkbox" checked disabled title="Ya hace solicitudes por su rol (${escapeHtml(ROLE_LABELS[u.rol] || u.rol)})">`;
+  return `<input type="checkbox" class="u-input" data-field="puede_solicitar" ${u.puede_solicitar ? 'checked' : ''} title="Además de su rol, puede hacer solicitudes (Nueva solicitud y Mis solicitudes)">`;
+}
 
 export async function renderUsuarios(container) {
   container.innerHTML = '<div class="view-loading">Cargando usuarios...</div>';
@@ -63,6 +78,7 @@ export async function renderUsuarios(container) {
       <td class="u-center">${'aprobacion_automatica' in u
         ? `<input type="checkbox" class="u-input" data-field="aprobacion_automatica" ${u.aprobacion_automatica ? 'checked' : ''} title="Sus solicitudes no requieren aprobación">`
         : '<input type="checkbox" disabled title="Falta correr la migración 0028">'}</td>
+      <td class="u-center u-solicita">${celdaSolicita(u)}</td>
       <td class="u-center"><input type="checkbox" class="u-input" data-field="activo" ${u.activo ? 'checked' : ''}></td>
     </tr>`).join('');
 
@@ -90,7 +106,7 @@ export async function renderUsuarios(container) {
     </div>
     <div class="table-wrap">
       <table class="data-table">
-        <thead><tr><th>Usuario</th><th>Rol</th><th>Centro de costo</th><th>Gerente Op.</th><th title="Último aprobador de las solicitudes de casa matriz (oficina central, gerencias y jefaturas)">Gerente General</th><th>Gerente Prev.</th><th title="Sus solicitudes no requieren aprobación: quedan aprobadas al crearlas y le llegan a RRHH">Sin aprobación</th><th>Activo</th></tr></thead>
+        <thead><tr><th>Usuario</th><th>Rol</th><th>Centro de costo</th><th class="u-center">Gerente Op.</th><th class="u-center" title="Último aprobador de las solicitudes de casa matriz (oficina central, gerencias y jefaturas)">Gerente General</th><th class="u-center">Gerente Prev.</th><th class="u-center" title="Sus solicitudes no requieren aprobación: quedan aprobadas al crearlas y le llegan a RRHH">Sin aprobación</th><th class="u-center" title="Además de su rol, puede hacer solicitudes. Solicitante y Administrador ya pueden por su rol.">Hace solicitudes</th><th class="u-center">Activo</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
     </div>`;
@@ -116,7 +132,11 @@ export async function renderUsuarios(container) {
     }
   });
 
-  container.querySelectorAll('.u-input').forEach(el => {
+  // Guarda cada cambio de la tabla. Es una función con nombre porque la celda
+  // "Hace solicitudes" se vuelve a pintar al cambiar el rol y hay que volver
+  // a enlazar su casilla.
+  function enlazar(el) {
+    if (!el) return;
     el.addEventListener('change', async () => {
       const tr = el.closest('tr');
       const id = tr.dataset.id;
@@ -128,7 +148,13 @@ export async function renderUsuarios(container) {
       try {
         await Data.actualizarUsuario(id, { [field]: value });
         if (field === 'activo') tr.classList.toggle('row-inactivo', !value);
-        Toast.success('Guardado', field === 'aprobacion_automatica'
+        if (field === 'rol' || field === 'puede_solicitar') {
+          const u = usuarios.find(x => x.id === id);
+          if (u) { u[field] = value; tr.querySelector('.u-solicita').innerHTML = celdaSolicita(u); enlazar(tr.querySelector('.u-solicita .u-input')); }
+        }
+        Toast.success('Guardado', field === 'puede_solicitar'
+          ? (value ? 'Ahora también puede hacer solicitudes (lo verá al volver a entrar).' : 'Ya no puede hacer solicitudes.')
+          : field === 'aprobacion_automatica'
           ? (value ? 'Sus próximas solicitudes no requieren aprobación.' : 'Sus próximas solicitudes vuelven a pasar por aprobación.')
           : field === 'es_gerente_general'
             ? (value ? 'Aprueba al final las solicitudes de casa matriz.' : 'Ya no aprueba las solicitudes de casa matriz.')
@@ -139,5 +165,6 @@ export async function renderUsuarios(container) {
         renderUsuarios(container); // revertir visualmente recargando
       }
     });
-  });
+  }
+  container.querySelectorAll('.u-input').forEach(enlazar);
 }

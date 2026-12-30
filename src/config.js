@@ -38,6 +38,24 @@ export const TIPOS_SOLICITUD_POR_ROL = {
   admin:       ['ingreso', 'traslado', 'aumento_sueldo', 'cambio_cargo', 'cambio_turno', 'renovacion', 'desvinculacion']
 };
 
+/**
+ * Menú de UNA persona (dic. 2026, migración 0039): el de su rol y, si tiene
+ * la marca "Hace solicitudes" (perfiles.puede_solicitar), además Nueva
+ * solicitud y Mis solicitudes, sin cambiarle el rol. Lo usan el sidebar, el
+ * Router, el Inicio y los enlaces de los correos.
+ */
+export function menuDe(user) {
+  const base = ROLES[user?.role]?.menu || [];
+  if (!user?.puedeSolicitar || base.includes('nueva-solicitud')) return base;
+  const extra = ['nueva-solicitud', 'mis-solicitudes'];
+  return base[0] === 'inicio' ? ['inicio', ...extra, ...base.slice(1)] : [...extra, ...base];
+}
+
+/** Tipos que esta persona puede crear en "Nueva solicitud" (con la marca: los mismos que un Solicitante). */
+export function tiposSolicitudDe(user) {
+  return TIPOS_SOLICITUD_POR_ROL[user?.role] || (user?.puedeSolicitar ? TIPOS_SOLICITUD_POR_ROL.solicitante : null);
+}
+
 // Ícono + etiqueta de cada vista (para el sidebar)
 export const NAV_META = {
   'inicio':               { icon: '\u{1F3E0}', label: 'Inicio' },

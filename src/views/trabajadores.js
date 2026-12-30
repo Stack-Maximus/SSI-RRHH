@@ -18,13 +18,17 @@ import { fechaCorta } from '../ui/solicitud-format.js';
 import { renderTrabajadorPerfil } from './trabajador-perfil.js';
 import { TIPOS_CONTRATO, DOTACION_CODIGOS } from '../config.js';
 import { nuevoLibroSgc, hojaSgc, descargarLibroSgc } from '../ui/xlsx-sgc.js';
+import { rutClave, formatearRut } from '../ui/rut.js';
 
 let trabajadores = [], centros = [];
-let porRut = new Map();          // rut normalizado -> trabajador
+let porRut = new Map();          // rutClave -> trabajador
 let codigoToId = new Map();      // código centro -> id
 let idToCentro = new Map();      // id -> {codigo, nombre}
 
-const normRut = (v) => String(v ?? '').replace(/[.\s]/g, '').toUpperCase();
+// Clave para reconocer al mismo trabajador aunque el RUT venga escrito distinto
+// (si el texto no parece un RUT, se compara tal cual).
+const claveRut = (v) => rutClave(v) || String(v ?? '').trim();
+
 const txt = (v) => (v == null || String(v).trim() === '' ? null : String(v).trim());
 const parseFecha = (v) => {
   if (v == null || v === '') return null;
@@ -97,7 +101,7 @@ export async function renderTrabajadores(container) {
     container.innerHTML = '<div class="empty-state">No se pudo cargar la dotación.</div>';
     return;
   }
-  porRut = new Map(trabajadores.map(t => [normRut(t.rut), t]));
+  porRut = new Map(trabajadores.map(t => [claveRut(t.rut), t]));
   codigoToId = new Map(centros.map(c => [String(c.codigo), c.id]));
   idToCentro = new Map(centros.map(c => [c.id, c]));
 
@@ -141,7 +145,7 @@ function pintarTabla(container) {
   const tbody = container.querySelector('#trab-tbody');
   tbody.innerHTML = trabajadores.map(t => `
     <tr data-id="${t.id}" class="${t.activo ? '' : 'row-inactivo'}">
-      <td class="mono">${escapeHtml(t.rut || '—')}</td>
+      <td class="mono" style="white-space:nowrap;">${escapeHtml(t.rut || '—')}</td>
       <td><input type="text" class="t-input" data-field="nombres" value="${escapeHtml(t.nombres || '')}" placeholder="Nombres"></td>
       <td><input type="text" class="t-input" data-field="apellido_paterno" value="${escapeHtml(t.apellido_paterno || '')}" placeholder="Apellido paterno"></td>
       <td><input type="text" class="t-input" data-field="apellido_materno" value="${escapeHtml(t.apellido_materno || '')}" placeholder="Apellido materno"></td>
@@ -381,7 +385,7 @@ async function importar(file, container) {
   }
 
   // Normalizar filas y comparar con el maestro actual
-  const items = [];
+  const itemsTodos = [];
   for (const raw of parsed) {
     const rn = {};
     for (const k in raw) rn[normKey(k)] = raw[k];
@@ -392,7 +396,7 @@ async function importar(file, container) {
     const tipoContratoCrudo = pick(rn, 'tipo de contrato', 'tipo contrato');
     const tipoContrato = parseTipoContrato(tipoContratoCrudo);
     const tipoContratoInvalido = tipoContrato === undefined; // valor presente pero no reconocido
-    const prev = porRut.get(normRut(rut));
+    const prev = porRut.get(claveRut(rut));
     // Nombres: se prefieren las 3 columnas separadas. Si la planilla no trae
     // ninguna de las 3 pero sí trae "Nombre completo" / "Nombre" (formato
     // antiguo), se separa automático con partirNombreCompleto() -- así una
@@ -410,7 +414,11 @@ async function importar(file, container) {
       }
     }
     const fila = {
-      rut,
+      // Dic. 2026 (0038): antes se mandaba el RUT tal cual venía en la planilla
+      // y, si estaba escrito distinto al guardado ("12345678-9" vs
+      // "12.345.678-9"), el upsert por RUT creaba un duplicado. Ahora va el RUT
+      // del trabajador que ya existe, o el formato oficial si es nuevo.
+      rut: prev ? prev.rut : formatearRut(rut),
       nombres,
       apellido_paterno: apellidoPaterno,
       apellido_materno: apellidoMaterno,
@@ -447,12 +455,19 @@ async function importar(file, container) {
         cambios.push(`Centro: ${idToCentro.get(prev.centro_costo_id)?.codigo || '—'} → ${fila._codigo || '—'}`);
       }
     }
-    items.push({
+    itemsTodos.push({
       fila, estado: !prev ? 'nuevo' : (cambios.length ? 'modificado' : 'sin_cambios'), cambios,
       codigoInvalido: !!codigo && !codigoToId.has(codigo),
       tipoContratoInvalido
     });
   }
+
+  // El mismo RUT dos veces en la planilla (aunque venga escrito distinto):
+  // vale la última fila. Mandar las dos haría fallar el upsert.
+  const porClave = new Map();
+  for (const it of itemsTodos) porClave.set(claveRut(it.fila.rut), it);
+  const items = [...porClave.values()];
+  const repetidos = itemsTodos.length - items.length;
 
   const nuevos = items.filter(i => i.estado === 'nuevo');
   const modif = items.filter(i => i.estado === 'modificado');
@@ -473,7 +488,7 @@ async function importar(file, container) {
 
   const filasHtml = items.map(i => `
     <tr class="${i.estado === 'sin_cambios' ? 'row-inactivo' : ''}">
-      <td class="mono">${escapeHtml(i.fila.rut)}</td>
+      <td class="mono" style="white-space:nowrap;">${escapeHtml(i.fila.rut)}</td>
       <td>${escapeHtml(nombreCompletoDeFila(i.fila))}</td>
       <td>${badge(i.estado)}</td>
       <td>${i.cambios.length ? escapeHtml(i.cambios.join(' · ')) : (i.estado === 'nuevo' ? 'Alta de trabajador' : '—')}${i.codigoInvalido ? ' <span class="badge badge-danger">código de centro inexistente</span>' : ''}${i.tipoContratoInvalido ? ' <span class="badge badge-danger">tipo de contrato no reconocido, se deja como estaba</span>' : ''}</td>
@@ -484,6 +499,7 @@ async function importar(file, container) {
       <span class="badge badge-success">${nuevos.length} nuevos</span>
       <span class="badge badge-warning">${modif.length} modificados</span>
       <span class="badge badge-neutral">${iguales.length} sin cambios</span>
+      ${repetidos ? `<span class="badge badge-warning">${repetidos} RUT repetido(s) en la planilla: se usa la última fila</span>` : ''}
       ${conAvisoTipo.length ? `<span class="badge badge-danger">${conAvisoTipo.length} con tipo de contrato no reconocido</span>` : ''}
       ${conError.length ? `<span class="badge badge-danger">${conError.length} con código de centro inválido</span>` : ''}
     </div>

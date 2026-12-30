@@ -21,31 +21,15 @@ import { escapeHtml } from './utils.js';
 import { fechaCorta } from './solicitud-format.js';
 import { progresoDocumentos, esItemCorreo, emailValido, tipoTrabajadorLabel } from './contratacion-format.js';
 import { nombreCentroAmable, nombreAmable } from '../../supabase/functions/_shared/nombres-amables.js';
+import { rutValido, formatearRut } from './rut.js';
+
+// Antes vivían acá; ahora son compartidas (src/ui/rut.js, migración 0038).
+export { rutValido, formatearRut };
 
 const ACEPTA = '.pdf,.png,.jpg,.jpeg,.docx,.doc';
 const MAX_MB = 20; // límite del bucket contratacion-documentos
 
 let _ctx = null; // { checklist, contrataciones, docs: Map, rechazos: Map, solMap, centrosMap }
-
-/** RUT chileno: cuerpo + dígito verificador (módulo 11). Acepta puntos y guion. */
-export function rutValido(rut) {
-  const limpio = String(rut || '').replace(/[.\s]/g, '').toUpperCase();
-  const m = limpio.match(/^(\d{6,8})-?([\dK])$/);
-  if (!m) return false;
-  let suma = 0, mult = 2;
-  for (let i = m[1].length - 1; i >= 0; i--) { suma += Number(m[1][i]) * mult; mult = mult === 7 ? 2 : mult + 1; }
-  const r = 11 - (suma % 11);
-  const dv = r === 11 ? '0' : r === 10 ? 'K' : String(r);
-  return dv === m[2];
-}
-
-/** 12345678k -> 12.345.678-K */
-export function formatearRut(rut) {
-  const limpio = String(rut || '').replace(/[.\s-]/g, '').toUpperCase();
-  if (limpio.length < 2) return String(rut || '').trim();
-  const cuerpo = limpio.slice(0, -1), dv = limpio.slice(-1);
-  return `${cuerpo.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}-${dv}`;
-}
 
 const editable = (c) => (c.estado === 'en_proceso' || c.estado === 'documentos_completos') && !c.homologacion_aprobada_at;
 

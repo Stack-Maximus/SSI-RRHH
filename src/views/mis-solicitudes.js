@@ -7,7 +7,7 @@ import { state } from '../core/state.js';
 import { Data } from '../db/data.js';
 import { Toast, Confirm } from '../ui/toast.js';
 import { escapeHtml } from '../ui/utils.js';
-import { estadoBadge, decisionBadge, tipoLabel, fechaCorta, resumen, detalleHtml, etiquetaEtapa, motivoRechazoHtml, motivoRechazoCorto } from '../ui/solicitud-format.js';
+import { estadoBadge, decisionBadge, tipoLabel, fechaCorta, resumen, detalleHtml, etapaConNombre, motivoRechazoHtml, motivoRechazoCorto } from '../ui/solicitud-format.js';
 import { tablaFilas, fila, wireFilas } from '../ui/filas.js';
 import { nombreCandidatoRecl } from '../ui/contratacion-format.js';
 import { movimientoLabel, nombreCentroAmable, nombreAmable } from '../../supabase/functions/_shared/nombres-amables.js';
@@ -23,7 +23,7 @@ const TIPOS_CON_FORMULARIO = new Set(Object.values(TIPOS_SOLICITUD_POR_ROL).flat
 export async function renderMisSolicitudes(container) {
   container.innerHTML = '<div class="view-loading">Cargando...</div>';
 
-  let sols, centrosMap, trabMap, reclutPendientes;
+  let sols, centrosMap, trabMap, reclutPendientes, perfMap = new Map();
   try {
     const [misSol, centros, reclut] = await Promise.all([
       Data.misSolicitudes(state.user.id), Data.centros(), Data.misReclutamientosPendientes()
@@ -32,6 +32,9 @@ export async function renderMisSolicitudes(container) {
     centrosMap = new Map(centros.map(c => [c.id, c]));
     trabMap = await Data.trabajadoresPorId(sols.map(s => s.trabajador_id));
     reclutPendientes = reclut;
+    // Nombres de los aprobadores (dic. 2026). Si no se pueden leer, la fila
+    // sigue mostrando "Aprobador N".
+    perfMap = await Data.perfilesPorId(sols.flatMap(s => (s.aprobaciones || []).map(a => a.aprobador_id))).catch(() => new Map());
   } catch (e) {
     console.error('[mis-solicitudes]', e);
     Toast.error('Error', 'No se pudieron cargar tus solicitudes.');
@@ -69,7 +72,7 @@ export async function renderMisSolicitudes(container) {
     const enTurno = new Set(aprobacionesEnTurno(s));
     const aprs = s.aprobaciones || [];
     const steps = aprs.map(a =>
-      `<div class="sol-step ${enTurno.has(a) ? 'sol-step-turno' : ''}">${etiquetaEtapa(a)} ${decisionBadge(a.decision)}${enTurno.has(a) ? ' ' + esperaBadge(esperaDesde(s, a)) : ''}</div>`
+      `<div class="sol-step ${enTurno.has(a) ? 'sol-step-turno' : ''}">${etapaConNombre(a, perfMap)} ${decisionBadge(a.decision)}${enTurno.has(a) ? ' ' + esperaBadge(esperaDesde(s, a)) : ''}</div>`
     ).join('');
     const aprobadas = aprs.filter(a => a.decision === 'aprobado').length;
     const turno = [...enTurno][0];
@@ -86,7 +89,7 @@ export async function renderMisSolicitudes(container) {
         ${puedeEditar(s) ? `<button class="link-btn" data-editar="${s.id}">✏️ Editar</button>` : ''}
         <button class="link-btn" data-comprobante="${s.id}">📄 Comprobante</button>`,
       detalle: `
-        ${motivoRechazoHtml(s)}
+        ${motivoRechazoHtml(s, perfMap)}
         <div class="sol-steps">${steps || '<span class="muted">Sin aprobadores asignados</span>'}</div>
         ${detalleHtml(s)}`
     });

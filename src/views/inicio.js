@@ -10,7 +10,7 @@
  */
 
 import { state } from '../core/state.js';
-import { ROLES, NAV_META, ROLE_LABELS } from '../config.js';
+import { menuDe, NAV_META, ROLE_LABELS } from '../config.js';
 import { escapeHtml } from '../ui/utils.js';
 
 // Orden y color de cada segmento. `color` tiñe el ícono, el borde y la flecha.
@@ -104,10 +104,10 @@ function segmento(seg, vistas) {
 
 export function renderInicio(container) {
   const u = state.user;
-  const rol = ROLE_LABELS[u.role] || u.role;
+  const rol = (ROLE_LABELS[u.role] || u.role) + (u.puedeSolicitar && u.role !== 'solicitante' && u.role !== 'admin' ? ' · también hace solicitudes' : '');
 
   // Accesos rápidos = el resto del menú del rol (sin "inicio"), por segmento
-  const menu = ROLES[u.role].menu.filter(v => v !== 'inicio');
+  const menu = menuDe(u).filter(v => v !== 'inicio');
   const usadas = new Set();
   const bloques = SEGMENTOS.map(seg => {
     const vistas = seg.vistas.filter(v => menu.includes(v));
